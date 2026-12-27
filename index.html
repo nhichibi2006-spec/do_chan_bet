@@ -3,384 +3,874 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ thống Double-Check Bàn Chân Bẹt (Podoscope AI + Góc Trục Gót)</title>
+  <title>Podoscope &amp; STCA — Đánh giá bàn chân bẹt</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f766e;
-      --primary-hover: #115e59;
-      --accent: #2563eb;
-      --danger: #dc2626;
-      --warn: #d97706;
-      --ok: #16a34a;
-      --radius: 12px;
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --viewport: #181a1f;
+      --border: #d8dce2;
+      --border-light: #e7eaef;
+      --ink: #111827;
+      --ink-2: #4b5563;
+      --ink-3: #6b7280;
+      --accent: #18181b;
+      --accent-hover: #2f333a;
+      --blue: #1d4ed8;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --blue-bg: #eff6ff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
+
     * { box-sizing: border-box; }
-    body {
+
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 0;
       background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: linear-gradient(135deg, #0f172a, #0f766e);
-      color: #fff;
-      padding: 18px 24px;
+
+    /* Top bar */
+    .topbar {
+      height: 48px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .brand-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .nav {
+      display: flex;
+      height: 100%;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 0 14px;
+      height: 100%;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:hover { color: var(--ink); }
+    .nav-btn.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--ink);
+    }
+
+    .nav-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* Panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Workstation layout */
+    .workstation {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      min-height: calc(100vh - 48px);
+    }
+
+    @media (max-width: 960px) {
+      .workstation { grid-template-columns: 1fr; }
+      .inspector { border-left: none !important; border-top: 1px solid var(--border); }
+      .brand-sub, .brand-sep { display: none; }
+    }
+
+    /* Left viewport pane */
+    .stage-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-area {
+      flex: 1;
+      background: var(--viewport);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      min-height: 460px;
+      overflow: auto;
+    }
+
+    canvas.main-canvas {
+      max-width: 100%;
+      max-height: calc(100vh - 160px);
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      background: #000;
+    }
+
+    .empty-state {
+      color: #9ca3af;
+      text-align: center;
+      max-width: 380px;
+      font-size: 13px;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: #e5e7eb;
+      font-size: 14px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .statusbar {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--ink-2);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Right inspector */
+    .inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sec {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .sec:last-child { border-bottom: none; }
+
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      margin: 0 0 10px;
+    }
+
+    /* Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #f3f4f6; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-blue {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-blue:hover { background: #1e40af; }
+
+    .btn-active {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+
+    .btn-block { width: 100%; }
+
+    select, input[type="number"], input[type="text"] {
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 12.5px;
+    }
+
+    select:focus, input:focus {
+      outline: 2px solid rgba(29, 78, 216, 0.2);
+      border-color: var(--blue);
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .field-row label {
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .check-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 6px 0 8px;
+    }
+
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 4px 0 2px;
+      accent-color: var(--ink);
+    }
+
+    /* Readouts */
+    .readout-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .readout-num {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .tag-ok { background: var(--green-bg); color: var(--green); border-color: #bbf7d0; }
+    .tag-warn { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .tag-danger { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+    .tag-info { background: var(--blue-bg); color: var(--blue); border-color: #bfdbfe; }
+    .tag-neutral { background: #f3f4f6; color: var(--ink-2); border-color: var(--border); }
+
+    .abc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 10px;
+      font-size: 12px;
+    }
+
+    .abc-table th, .abc-table td {
+      border: 1px solid var(--border-light);
+      padding: 5px 8px;
+      text-align: center;
+    }
+
+    .abc-table th {
+      background: #f9fafb;
+      color: var(--ink-3);
+      font-weight: 600;
+    }
+
+    .abc-table td {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .preview-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--viewport);
+      padding: 8px;
+      border-radius: 4px;
+    }
+
+    .preview-cell {
+      text-align: center;
+    }
+
+    .preview-cell canvas {
+      max-width: 100%;
+      max-height: 150px;
+      border: 1px solid #30343d;
+      display: block;
+      margin: 0 auto 4px;
+    }
+
+    .preview-cell span {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    /* Color picker grid */
+    .picker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      display: inline-block;
+      background: #e5e7eb;
+      flex-shrink: 0;
+    }
+
+    .sub-note {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 4px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .saved-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .saved-table td {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .saved-table tr:last-child td { border-bottom: none; }
+    .saved-table td:last-child {
+      text-align: right;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    /* Report sheet (Tab 3) */
+    .report-wrap {
+      max-width: 960px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    .sheet {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    .sheet-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; }
-    header p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.85; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      padding: 12px 24px 0;
-      background: #fff;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .tab-btn {
-      border: none;
-      background: transparent;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-      transition: 0.15s;
-    }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-    main { max-width: 1280px; margin: 18px auto; padding: 0 18px 40px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .grid {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .card h2 { margin: 0 0 10px; font-size: 1.05rem; }
-    .card h3 { margin: 14px 0 8px; font-size: 0.92rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
-    .canvas-wrap {
-      position: relative;
-      background: #0f172a;
-      border-radius: 10px;
-      overflow: hidden;
-      min-height: 420px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    canvas { max-width: 100%; max-height: 680px; display: block; touch-action: none; cursor: crosshair; }
-    .placeholder { color: #94a3b8; font-size: 0.9rem; text-align: center; padding: 24px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-    .btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .btn:hover { background: #f8fafc; }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn-danger { background: #fef2f2; color: var(--danger); border-color: #fecaca; }
-    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
-    select, input[type="number"], input[type="text"] {
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.88rem;
-      background: #fff;
-    }
-    .slider-group { margin: 10px 0; }
-    .slider-group label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.84rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    input[type="range"] { width: 100%; accent-color: var(--primary); }
-    .metric-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin: 10px 0;
-    }
-    .metric-val { font-size: 1.7rem; font-weight: 800; color: var(--primary); }
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.78rem;
+
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 16px;
       font-weight: 700;
     }
-    .b-ok { background: #dcfce7; color: #166534; }
-    .b-warn { background: #fef3c7; color: #92400e; }
-    .b-danger { background: #fee2e2; color: #991b1b; }
-    .b-info { background: #dbeafe; color: #1e40af; }
-    .hint {
-      font-size: 0.82rem;
-      color: var(--muted);
-      background: #f1f5f9;
-      padding: 9px 11px;
-      border-radius: 8px;
-      margin: 8px 0;
+
+    .sheet-head p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--ink-3);
     }
-    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; margin-top: 8px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
-    th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
-    th { background: #f8fafc; font-weight: 700; }
-    .mini-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-    .mini-bar { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; font-size: 0.8rem; }
-    .mini-bar strong { display: block; font-size: 1rem; margin-top: 2px; }
-    .foot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
-    @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr; } }
+
+    .sheet-body {
+      padding: 18px 20px;
+    }
+
+    .foot-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 720px) { .foot-cols { grid-template-columns: 1fr; } }
+
+    .foot-box {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+    }
+
+    .foot-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .foot-box-head strong {
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .kv-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-bottom: 10px;
+    }
+
+    .kv-list td {
+      padding: 4px 0;
+      color: var(--ink-2);
+    }
+
+    .kv-list td:last-child {
+      text-align: right;
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .ref-table th, .ref-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .ref-table th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .mono { font-family: var(--mono); }
   </style>
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Hệ thống Double-Check Bàn Chân Bẹt</h1>
-      <p>Kết hợp Arch Index (Podoscope — Cavanagh &amp; Rodgers) &amp; Góc lệch trục gót (STCA / HAA)</p>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-title">Podoscope &amp; STCA</span>
+      <span class="brand-sep"></span>
+      <span class="brand-sub">Hệ thống đo Arch Index &amp; Góc trục gót — Nhóm 11</span>
     </div>
-    <div style="font-size:0.82rem; opacity:0.9;">Chạy 100% trên trình duyệt • Ready for Vercel</div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="switchTab('tab-ai', this)"><span class="nav-num">01</span> Arch Index</button>
+      <button class="nav-btn" onclick="switchTab('tab-angle', this)"><span class="nav-num">02</span> Góc trục gót</button>
+      <button class="nav-btn" onclick="switchTab('tab-report', this)"><span class="nav-num">03</span> Tổng hợp</button>
+    </nav>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" onclick="switchTab('tab-ai', this)">1. Podoscope — Arch Index (AI)</button>
-    <button class="tab-btn" onclick="switchTab('tab-angle', this)">2. Đo Góc Trục Gót (&alpha;)</button>
-    <button class="tab-btn" onclick="switchTab('tab-report', this)">3. Kết luận Double-Check</button>
-  </nav>
-
-  <main>
-    <!-- ==================== TAB 1: ARCH INDEX ==================== -->
-    <section id="tab-ai" class="panel active">
-      <div class="grid">
-        <div class="card">
-          <div class="row" style="justify-content:space-between;">
-            <div class="row" style="margin:0;">
-              <label class="btn btn-primary" style="cursor:pointer;">
-                Tải ảnh Podoscope
-                <input type="file" id="aiFile" accept="image/*" hidden />
-              </label>
-              <button class="btn" id="btnWarpToggle" onclick="toggleWarpMode()">Nắn méo gương 4 góc</button>
-              <button class="btn btn-accent" id="btnApplyWarp" style="display:none;" onclick="applyPerspectiveWarp()">Áp dụng nắn phẳng</button>
-              <button class="btn" id="btnResetWarp" style="display:none;" onclick="resetWarp()">Về ảnh gốc</button>
-            </div>
-            <button class="btn btn-sm" onclick="resetFootHandles()">Đặt lại khung đo</button>
+  <!-- ==================== TAB 1: ARCH INDEX ==================== -->
+  <section id="tab-ai" class="panel active">
+    <div class="workstation">
+      <div class="stage-pane">
+        <div class="toolbar">
+          <div class="tool-group">
+            <label class="btn btn-primary" style="cursor:pointer;">
+              Mở ảnh Podoscope
+              <input type="file" id="aiFile" accept="image/*" hidden />
+            </label>
+            <button class="btn" id="btnWarpToggle" onclick="toggleWarpMode()">Nắn phối cảnh 4 góc</button>
+            <button class="btn btn-blue" id="btnApplyWarp" style="display:none;" onclick="applyPerspectiveWarp()">Áp dụng nắn phẳng</button>
+            <button class="btn" id="btnResetWarp" style="display:none;" onclick="resetWarp()">Ảnh gốc</button>
           </div>
-
-          <div class="canvas-wrap">
-            <div class="placeholder" id="aiPlaceholder">
-              Tải ảnh lòng bàn chân qua gương Podoscope để bắt đầu đo.<br/>
-              Hỗ trợ cả <strong>ánh sáng thường</strong> (tách vùng da ép trắng bằng CIELAB) và <strong>LED xanh (FTIR)</strong>.
-            </div>
-            <canvas id="aiCanvas" style="display:none;"></canvas>
-          </div>
-
-          <div class="legend">
-            <span><i class="dot" style="background:#ef4444;"></i>Đỏ: Gốc ngón chân (loại ngón)</span>
-            <span><i class="dot" style="background:#22c55e;"></i>Xanh lá: Mép sau gót</span>
-            <span><i class="dot" style="background:#3b82f6;"></i>Xanh dương: Kéo rộng khung ôm sát bàn chân</span>
-            <span><i class="dot" style="background:rgba(16,185,129,0.75);"></i>Vùng phủ xanh: Diện tích tiếp xúc</span>
+          <div class="tool-group">
+            <button class="btn" onclick="resetFootHandles()">Đặt lại khung</button>
           </div>
         </div>
 
-        <div class="card">
-          <h2>Cấu hình &amp; Kết quả Arch Index</h2>
+        <div class="canvas-area">
+          <div class="empty-state" id="aiPlaceholder">
+            <strong>Chưa có ảnh lòng bàn chân</strong>
+            Chọn ảnh chụp qua gương Podoscope (ánh sáng thường hoặc đèn LED xanh) để đo tỷ lệ diện tích Arch Index.
+          </div>
+          <canvas id="aiCanvas" class="main-canvas" style="display:none;"></canvas>
+        </div>
 
-          <div class="row">
-            <label style="font-size:0.85rem;font-weight:600;">Chế độ ảnh:</label>
+        <div class="statusbar">
+          <span class="legend-item"><i class="dot" style="background:#ef4444;"></i><b>T:</b> Gốc ngón chân (bỏ ngón)</span>
+          <span class="legend-item"><i class="dot" style="background:#22c55e;"></i><b>G:</b> Mép sau gót</span>
+          <span class="legend-item"><i class="dot" style="background:#3b82f6;"></i><b>W:</b> Bề rộng khung</span>
+          <span class="legend-item"><i class="dot" style="background:#10b981;"></i>Vùng tiếp xúc</span>
+        </div>
+      </div>
+
+      <aside class="inspector">
+        <!-- Result readout -->
+        <div class="sec">
+          <div class="sec-title">Kết quả Arch Index — AI = B / (A + B + C)</div>
+          <div class="readout-head">
+            <div class="readout-num" id="aiValue">—</div>
+            <div id="aiBadge"><span class="tag tag-neutral">Chưa có dữ liệu</span></div>
+          </div>
+
+          <table class="abc-table">
+            <thead>
+              <tr>
+                <th>Trước (A)</th>
+                <th>Giữa (B)</th>
+                <th>Gót (C)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td id="pctA">—</td>
+                <td id="pctB">—</td>
+                <td id="pctC">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="preview-pair">
+            <div class="preview-cell">
+              <canvas id="cropPreview" width="90" height="140"></canvas>
+              <span>Ảnh cắt thẳng trục</span>
+            </div>
+            <div class="preview-cell">
+              <canvas id="maskPreview" width="90" height="140"></canvas>
+              <span>Mask vùng tiếp xúc</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Segmentation settings -->
+        <div class="sec">
+          <div class="sec-title">Tách vùng tiếp xúc</div>
+          <div class="field-row">
+            <label for="aiMode">Phương pháp</label>
             <select id="aiMode" onchange="recomputeAI()">
-              <option value="ambient">Ánh sáng thường (Ép trắng da — CIELAB)</option>
-              <option value="led">Đèn LED xanh (Phản xạ FTIR)</option>
+              <option value="ambient">Ánh sáng thường (CIELAB)</option>
+              <option value="eyedropper">Lấy mẫu màu trực tiếp</option>
+              <option value="led">Đèn LED xanh (FTIR)</option>
             </select>
           </div>
 
-          <div class="slider-group">
-            <label>
-              <span>Ngưỡng tách vùng tiếp xúc</span>
-              <span><strong id="threshLabel">Tự động (Otsu)</strong></span>
-            </label>
-            <div class="row" style="margin-bottom:4px;">
-              <label style="font-size:0.82rem;"><input type="checkbox" id="autoOtsu" checked onchange="recomputeAI()" /> Tự động Otsu</label>
-              <label style="font-size:0.82rem;"><input type="checkbox" id="showMask" checked onchange="drawAICanvas()" /> Hiện lớp phủ xanh</label>
-              <label style="font-size:0.82rem;"><input type="checkbox" id="skinFilter" checked onchange="recomputeAI()" /> Lọc nền ngoài da</label>
+          <div class="picker-grid">
+            <button class="btn" id="btnPickContact" onclick="startPick('contact')" title="Click vào vùng da ép sát kính">
+              <span class="swatch" id="swContact"></span>Tỳ đè
+            </button>
+            <button class="btn" id="btnPickArch" onclick="startPick('arch')" title="Click vào vùng vòm không chạm kính">
+              <span class="swatch" id="swArch"></span>Vòm chân
+            </button>
+            <button class="btn" id="btnPickBg" onclick="startPick('bg')" title="Click vào nền gương xung quanh">
+              <span class="swatch" id="swBg"></span>Nền gương
+            </button>
+          </div>
+          <div class="field-row" style="margin-bottom:6px;">
+            <span class="sub-note" id="pickStatus" style="margin:0;">Chấm màu trên ảnh để phân tách theo ánh sáng thực tế.</span>
+            <button class="btn" style="height:24px;padding:0 8px;font-size:11px;" onclick="clearSamples()">Xóa mẫu</button>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div class="field-row" style="margin-bottom:2px;">
+              <label for="threshSlider">Ngưỡng tách</label>
+              <span class="mono" id="threshLabel" style="font-size:12px;">0</span>
             </div>
             <input type="range" id="threshSlider" min="-40" max="40" value="0" oninput="onSliderChange()" />
-            <div style="font-size:0.76rem;color:var(--muted);">Kéo trái (-) để bắt thêm vùng tiếp xúc, kéo phải (+) để lọc chặt vùng tỳ đè mạnh.</div>
           </div>
 
-          <div class="metric-box">
-            <div style="font-size:0.82rem;color:var(--muted);">Chỉ số Arch Index (AI = B / (A + B + C))</div>
-            <div class="row" style="justify-content:space-between;margin:4px 0 0;">
-              <div class="metric-val" id="aiValue">—</div>
-              <div id="aiBadge"><span class="badge b-info">Chưa có ảnh</span></div>
-            </div>
-            <div class="mini-bars">
-              <div class="mini-bar">Phần trước (A)<strong id="pctA">—</strong></div>
-              <div class="mini-bar">Phần giữa (B)<strong id="pctB">—</strong></div>
-              <div class="mini-bar">Phần gót (C)<strong id="pctC">—</strong></div>
-            </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="showMask" checked onchange="drawAICanvas()" /> Hiện lớp phủ mask</label>
+            <label><input type="checkbox" id="skinFilter" checked onchange="recomputeAI()" /> Lọc nền ngoài da</label>
           </div>
+        </div>
 
-          <div class="hint">
-            <strong>Hướng dẫn nhanh:</strong> Kéo chấm <b>Đỏ</b> đặt ngay dưới hàng ngón chân, chấm <b>Xanh lá</b> ở mép gót, chấm <b>Xanh dương</b> ôm vừa khít 2 bên mép bàn chân. Chỉnh thanh ngưỡng nếu cần sao cho lớp phủ xanh khớp đúng vùng da vàng sáng đang ép sát kính.
+        <!-- Save controls -->
+        <div class="sec">
+          <div class="sec-title">Lưu kết quả đo</div>
+          <div class="btn-grid-2">
+            <button class="btn btn-primary btn-block" onclick="saveAI('left')">Lưu Chân Trái</button>
+            <button class="btn btn-block" onclick="saveAI('right')">Lưu Chân Phải</button>
           </div>
+          <table class="saved-table">
+            <tr>
+              <td>Chân Trái (L)</td>
+              <td id="savedLeftAI">—</td>
+            </tr>
+            <tr>
+              <td>Chân Phải (R)</td>
+              <td id="savedRightAI">—</td>
+            </tr>
+          </table>
+        </div>
+      </aside>
+    </div>
+  </section>
 
-          <h3>Lưu vào phiếu Double-Check</h3>
-          <div class="row">
-            <button class="btn btn-primary" onclick="saveAI('left')">Lưu cho Chân Trái</button>
-            <button class="btn btn-accent" onclick="saveAI('right')">Lưu cho Chân Phải</button>
+  <!-- ==================== TAB 2: HEEL ANGLE ==================== -->
+  <section id="tab-angle" class="panel">
+    <div class="workstation">
+      <div class="stage-pane">
+        <div class="toolbar">
+          <div class="tool-group">
+            <label class="btn btn-primary" style="cursor:pointer;">
+              Mở ảnh sau gót
+              <input type="file" id="angFile" accept="image/*" hidden />
+            </label>
+            <select id="angFootSide" onchange="recomputeAngle()">
+              <option value="left">Chân Trái (bên trái ảnh)</option>
+              <option value="right">Chân Phải (bên phải ảnh)</option>
+            </select>
           </div>
-          <div id="savedAIStatus" style="font-size:0.82rem;color:var(--muted);margin-top:4px;"></div>
+          <div class="tool-group">
+            <button class="btn" onclick="clearAnglePoints()">Xóa các điểm</button>
+          </div>
+        </div>
+
+        <div class="canvas-area">
+          <div class="empty-state" id="angPlaceholder">
+            <strong>Chưa có ảnh mặt sau cẳng chân &amp; gót</strong>
+            Chấm lần lượt 4 mốc giải phẫu: T1 (1/3 trên cẳng chân), T2 (2/3 dưới), A (trung điểm 2 mắt cá), B (trung điểm đáy gót).
+          </div>
+          <canvas id="angCanvas" class="main-canvas" style="display:none;"></canvas>
+        </div>
+
+        <div class="statusbar">
+          <span class="legend-item"><i class="dot" style="background:#2563eb;"></i><b>T1–T2:</b> Trục cẳng chân</span>
+          <span class="legend-item"><i class="dot" style="background:#ea580c;"></i><b>A–B:</b> Trục gót chân</span>
+          <span class="legend-item" style="color:var(--ink-3);">Có thể kéo trực tiếp từng điểm sau khi chấm để căn chỉnh.</span>
         </div>
       </div>
-    </section>
 
-    <!-- ==================== TAB 2: HEEL ANGLE ==================== -->
-    <section id="tab-angle" class="panel">
-      <div class="grid">
-        <div class="card">
-          <div class="row" style="justify-content:space-between;">
-            <div class="row" style="margin:0;">
-              <label class="btn btn-primary" style="cursor:pointer;">
-                Tải ảnh chụp phía sau gót
-                <input type="file" id="angFile" accept="image/*" hidden />
-              </label>
-              <select id="angFootSide" onchange="recomputeAngle()">
-                <option value="left">Đang đo: Chân Trái (bên trái ảnh)</option>
-                <option value="right">Đang đo: Chân Phải (bên phải ảnh)</option>
-              </select>
-            </div>
-            <button class="btn btn-sm" onclick="clearAnglePoints()">Chấm lại 4 điểm</button>
+      <aside class="inspector">
+        <div class="sec">
+          <div class="sec-title">Góc lệch trục gót (&alpha;)</div>
+          <div class="readout-head">
+            <div class="readout-num" id="angValue">—</div>
+            <div id="angBadge"><span class="tag tag-neutral">Chưa đo</span></div>
           </div>
-
-          <div class="canvas-wrap">
-            <div class="placeholder" id="angPlaceholder">
-              Tải ảnh chụp phía sau cẳng chân &amp; gót, sau đó chấm lần lượt 4 mốc giải phẫu:<br/>
-              <strong>T1</strong> (1/3 trên cẳng chân) &rarr; <strong>T2</strong> (2/3 dưới cẳng chân) &rarr; <strong>A</strong> (giữa 2 mắt cá) &rarr; <strong>B</strong> (trung điểm đáy gót).
-            </div>
-            <canvas id="angCanvas" style="display:none;"></canvas>
-          </div>
+          <button class="btn btn-primary btn-block" onclick="saveAngleFromCanvas()">Lưu vào bảng tổng hợp</button>
+          <table class="saved-table">
+            <tr>
+              <td>Chân Trái (L)</td>
+              <td id="savedLeftAng">—</td>
+            </tr>
+            <tr>
+              <td>Chân Phải (R)</td>
+              <td id="savedRightAng">—</td>
+            </tr>
+          </table>
         </div>
 
-        <div class="card">
-          <h2>Kết quả Góc Trục Gót (&alpha;)</h2>
-          <div class="metric-box">
-            <div style="font-size:0.82rem;color:var(--muted);">Góc lệch trục gót có dấu (Dương = Vẹo ngoài / Valgus)</div>
-            <div class="row" style="justify-content:space-between;margin:4px 0 0;">
-              <div class="metric-val" id="angValue">—</div>
-              <div id="angBadge"><span class="badge b-info">Chưa đo</span></div>
-            </div>
+        <div class="sec">
+          <div class="sec-title">Nhập trực tiếp (từ Python / OpenCV)</div>
+          <div class="field-row">
+            <label for="manualLeftAng">Chân Trái (°)</label>
+            <input type="number" step="0.1" id="manualLeftAng" placeholder="VD: 6.2" style="width:110px;" />
           </div>
-
-          <div class="row">
-            <button class="btn btn-primary" onclick="saveAngleFromCanvas()">Lưu góc vừa đo</button>
+          <div class="field-row">
+            <label for="manualRightAng">Chân Phải (°)</label>
+            <input type="number" step="0.1" id="manualRightAng" placeholder="VD: 4.1" style="width:110px;" />
           </div>
-
-          <h3>Hoặc nhập nhanh góc đã đo từ Python/OpenCV</h3>
-          <div class="row">
-            <label style="font-size:0.84rem;">Chân Trái (°): <input type="number" step="0.1" id="manualLeftAng" placeholder="VD: 6.2" style="width:92px;" /></label>
-            <label style="font-size:0.84rem;">Chân Phải (°): <input type="number" step="0.1" id="manualRightAng" placeholder="VD: 4.5" style="width:92px;" /></label>
-            <button class="btn" onclick="applyManualAngles()">Cập nhật</button>
-          </div>
-
-          <div class="hint">
-            <strong>Ngưỡng chuẩn hóa (đồng bộ slide):</strong><br/>
-            • <strong>&alpha; &lt; 0°:</strong> Vẹo trong (Varus)<br/>
-            • <strong>0° &le; &alpha; &le; 5°:</strong> Trung tính (Bình thường)<br/>
-            • <strong>&alpha; &gt; 5°:</strong> Vẹo ngoài (Valgus — dấu hiệu bàn chân bẹt)
-          </div>
+          <button class="btn btn-block" onclick="applyManualAngles()">Cập nhật số đo</button>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 3: DOUBLE-CHECK REPORT ==================== -->
-    <section id="tab-report" class="panel">
-      <div class="card">
-        <div class="row" style="justify-content:space-between;">
+        <div class="sec">
+          <div class="sec-title">Ngưỡng phân loại (STCA)</div>
+          <table class="saved-table" style="margin-top:0;">
+            <tr><td>Vẹo trong (Varus)</td><td>&alpha; &lt; 0°</td></tr>
+            <tr><td>Trung tính</td><td>0° &le; &alpha; &le; 5°</td></tr>
+            <tr><td>Vẹo ngoài (Valgus)</td><td>&alpha; &gt; 5°</td></tr>
+          </table>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: REPORT ==================== -->
+  <section id="tab-report" class="panel">
+    <div class="report-wrap">
+      <div class="sheet">
+        <div class="sheet-head">
           <div>
-            <h2 style="margin:0;">Phiếu Kết Luận Double-Check Bàn Chân Bẹt</h2>
-            <div style="font-size:0.84rem;color:var(--muted);">Tổng hợp đối chiếu chéo giữa Arch Index (mặt phẳng đáy) và Góc trục gót (mặt phẳng sau)</div>
+            <h2>Phiếu tổng hợp đánh giá Double-Check</h2>
+            <p>Đối chiếu Arch Index (Cavanagh &amp; Rodgers, 1987) và Góc trục gót (STCA)</p>
           </div>
-          <div class="row" style="margin:0;">
-            <input type="text" id="subjectName" placeholder="Họ tên / Mã mẫu đo..." />
-            <button class="btn btn-primary" onclick="exportReportPNG()">Tải ảnh báo cáo (.PNG)</button>
+          <div class="tool-group">
+            <input type="text" id="subjectName" placeholder="Mã mẫu / Họ tên..." style="width:190px;" />
+            <button class="btn btn-primary" onclick="exportReportPNG()">Xuất ảnh (.PNG)</button>
           </div>
         </div>
 
-        <div class="foot-grid">
-          <div class="metric-box" id="reportLeft"></div>
-          <div class="metric-box" id="reportRight"></div>
-        </div>
+        <div class="sheet-body">
+          <div class="foot-cols">
+            <div class="foot-box" id="reportLeft"></div>
+            <div class="foot-box" id="reportRight"></div>
+          </div>
 
-        <h3>Bảng quy tắc Double-Check (Ma trận đồng thuận)</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Góc trục gót (&alpha;)</th>
-              <th>Arch Index (AI)</th>
-              <th>Kết luận hệ thống</th>
-              <th>Diễn giải lâm sàng</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>&alpha; &gt; 5° (Vẹo ngoài)</td>
-              <td>AI &ge; 0.26 (Bẹt)</td>
-              <td><span class="badge b-danger">Nguy cơ cao bàn chân bẹt</span></td>
-              <td>Cả hai mặt phẳng đồng thuận: sụp vòm dọc kèm xoay sấp cổ chân.</td>
-            </tr>
-            <tr>
-              <td>&alpha; &gt; 5° (Vẹo ngoài)</td>
-              <td>AI &lt; 0.26</td>
-              <td><span class="badge b-warn">Lệch trục gót đơn thuần</span></td>
-              <td>Cổ chân xoay sấp nhưng vòm chưa sụp hoàn toàn; cần theo dõi.</td>
-            </tr>
-            <tr>
-              <td>&alpha; &le; 5°</td>
-              <td>AI &ge; 0.26 (Bẹt)</td>
-              <td><span class="badge b-warn">Vòm thấp / Bẹt giả (Fat foot)</span></td>
-              <td>Diện tích tiếp xúc rộng nhưng trục gót ổn định (có thể do mô mỡ dày).</td>
-            </tr>
-            <tr>
-              <td>0° &le; &alpha; &le; 5°</td>
-              <td>0.21 &lt; AI &lt; 0.26</td>
-              <td><span class="badge b-ok">Bàn chân bình thường</span></td>
-              <td>Trục gót và độ cong vòm bàn chân đều trong ngưỡng sinh lý.</td>
-            </tr>
-          </tbody>
-        </table>
+          <div class="sec-title" style="margin-bottom:8px;">Tiêu chí đối chiếu chéo</div>
+          <table class="ref-table">
+            <thead>
+              <tr>
+                <th>Góc trục gót (&alpha;)</th>
+                <th>Arch Index (AI)</th>
+                <th>Phân loại</th>
+                <th>Nhận định</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">&alpha; &gt; 5°</td>
+                <td class="mono">AI &ge; 0.26</td>
+                <td><span class="tag tag-danger">Bàn chân bẹt</span></td>
+                <td>Đồng thuận cả 2 mặt phẳng: sụp vòm dọc và xoay sấp cổ chân.</td>
+              </tr>
+              <tr>
+                <td class="mono">&alpha; &gt; 5°</td>
+                <td class="mono">AI &lt; 0.26</td>
+                <td><span class="tag tag-warn">Lệch trục gót</span></td>
+                <td>Trục gót vẹo ngoài nhưng vòm dọc chưa sụp hoàn toàn.</td>
+              </tr>
+              <tr>
+                <td class="mono">&alpha; &le; 5°</td>
+                <td class="mono">AI &ge; 0.26</td>
+                <td><span class="tag tag-warn">Vòm thấp / Bẹt giả</span></td>
+                <td>Diện tích tiếp xúc lớn nhưng trục gót ổn định (khả năng mô mỡ dày).</td>
+              </tr>
+              <tr>
+                <td class="mono">0° &le; &alpha; &le; 5°</td>
+                <td class="mono">0.21 &lt; AI &lt; 0.26</td>
+                <td><span class="tag tag-ok">Bình thường</span></td>
+                <td>Cả góc trục gót và diện tích tiếp xúc đều nằm trong ngưỡng sinh lý.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 
   <script>
     // ==================== STATE ====================
@@ -391,7 +881,7 @@
 
     function switchTab(id, btn) {
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(id).classList.add('active');
       btn.classList.add('active');
       if (id === 'tab-report') renderReport();
@@ -400,14 +890,22 @@
     // ==================== TAB 1: PODOSCOPE ARCH INDEX ====================
     const aiCanvas = document.getElementById('aiCanvas');
     const aiCtx = aiCanvas.getContext('2d');
-    let rawImg = null;        // Original loaded image
-    let workCanvas = null;    // Working image (either raw or warped)
-    let workData = null;      // Cached ImageData of workCanvas
+    const cropPrev = document.getElementById('cropPreview');
+    const cropPrevCtx = cropPrev.getContext('2d');
+    const maskPrev = document.getElementById('maskPreview');
+    const maskPrevCtx = maskPrev.getContext('2d');
+
+    let rawImg = null;
+    let workCanvas = null;
+    let workData = null;
     let warpMode = false;
-    let warpPts = [];         // 4 corners [TL, TR, BR, BL]
+    let warpPts = [];
     let foot = { top: {x: 0, y: 0}, bot: {x: 0, y: 0}, halfW: 60 };
-    let dragging = null;      // 'top' | 'bot' | 'width' | 'warp-0'..3
-    let lastResult = null;    // { ai, pctA, pctB, pctC, maskCanvas, bbox... }
+    let dragging = null;
+    let lastResult = null;
+
+    let pickTarget = null;
+    const samples = { contact: null, arch: null, bg: null };
 
     document.getElementById('aiFile').addEventListener('change', e => {
       const f = e.target.files[0];
@@ -421,6 +919,7 @@
         document.getElementById('btnResetWarp').style.display = 'none';
         warpMode = false;
         document.getElementById('btnApplyWarp').style.display = 'none';
+        clearSamples(true);
         resetFootHandles();
       };
       img.src = URL.createObjectURL(f);
@@ -444,14 +943,67 @@
     function resetFootHandles() {
       if (!workCanvas) return;
       const w = workCanvas.width, h = workCanvas.height;
-      foot.top = { x: w * 0.35, y: h * 0.35 };
-      foot.bot = { x: w * 0.35, y: h * 0.62 };
+      foot.top = { x: w * 0.33, y: h * 0.34 };
+      foot.bot = { x: w * 0.36, y: h * 0.60 };
       foot.halfW = Math.min(w, h) * 0.095;
       recomputeAI();
     }
 
+    function startPick(target) {
+      if (!workData) return alert('Chưa có ảnh Podoscope.');
+      if (warpMode) return alert('Hãy áp dụng hoặc thoát chế độ nắn phối cảnh trước.');
+      pickTarget = (pickTarget === target) ? null : target;
+      updatePickButtons();
+    }
+
+    function updatePickButtons() {
+      ['contact', 'arch', 'bg'].forEach(t => {
+        const id = t === 'contact' ? 'btnPickContact' : (t === 'arch' ? 'btnPickArch' : 'btnPickBg');
+        document.getElementById(id).classList.toggle('btn-active', pickTarget === t);
+      });
+      const msg = {
+        contact: 'Click vào vùng da ép sát kính (màu sáng/vàng nhạt).',
+        arch: 'Click vào vùng vòm bàn chân không chạm kính.',
+        bg: 'Click vào vùng nền gương cạnh bàn chân.'
+      };
+      document.getElementById('pickStatus').textContent = pickTarget
+        ? msg[pickTarget]
+        : 'Chấm màu trên ảnh để phân tách theo ánh sáng thực tế.';
+    }
+
+    function clearSamples(silent) {
+      samples.contact = null; samples.arch = null; samples.bg = null;
+      pickTarget = null;
+      ['swContact', 'swArch', 'swBg'].forEach(id => document.getElementById(id).style.background = '#e5e7eb');
+      updatePickButtons();
+      if (!silent) {
+        document.getElementById('aiMode').value = 'ambient';
+        recomputeAI();
+      }
+    }
+
+    function samplePatch(x, y) {
+      const sw = workData.width, sh = workData.height, src = workData.data;
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      const cx = Math.round(x), cy = Math.round(y);
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const px = cx + dx, py = cy + dy;
+          if (px >= 0 && py >= 0 && px < sw && py < sh) {
+            const idx = (py * sw + px) * 4;
+            sr += src[idx]; sg += src[idx + 1]; sb += src[idx + 2];
+            cnt++;
+          }
+        }
+      }
+      if (!cnt) return null;
+      const r = sr / cnt, g = sg / cnt, b = sb / cnt;
+      return { r, g, b, lab: rgbToLab(r, g, b) };
+    }
+
     function toggleWarpMode() {
-      if (!rawImg) return alert('Vui lòng tải ảnh trước!');
+      if (!rawImg) return alert('Chưa có ảnh Podoscope.');
+      pickTarget = null; updatePickButtons();
       warpMode = !warpMode;
       if (warpMode) {
         initWorkCanvasFromImage(rawImg);
@@ -462,7 +1014,7 @@
           { x: w * 0.80, y: h * 0.78 },
           { x: w * 0.06, y: h * 0.78 }
         ];
-        document.getElementById('btnApplyWarp').style.display = 'inline-block';
+        document.getElementById('btnApplyWarp').style.display = 'inline-flex';
         drawAICanvas();
       } else {
         document.getElementById('btnApplyWarp').style.display = 'none';
@@ -479,7 +1031,6 @@
       resetFootHandles();
     }
 
-    // Solve 8x8 linear system for Homography (dst -> src)
     function computeHomography(dst, src) {
       const A = [], B = [];
       for (let i = 0; i < 4; i++) {
@@ -487,7 +1038,6 @@
         A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
         A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
       }
-      // Gaussian elimination with partial pivoting
       const n = 8;
       for (let i = 0; i < n; i++) {
         let maxR = i;
@@ -554,11 +1104,10 @@
       aiCanvas.height = outH;
       warpMode = false;
       document.getElementById('btnApplyWarp').style.display = 'none';
-      document.getElementById('btnResetWarp').style.display = 'inline-block';
+      document.getElementById('btnResetWarp').style.display = 'inline-flex';
       resetFootHandles();
     }
 
-    // RGB -> CIELAB (D65)
     function rgbToLab(r, g, b) {
       let R = r / 255, G = g / 255, B = b / 255;
       R = R > 0.04045 ? Math.pow((R + 0.055) / 1.055, 2.4) : R / 12.92;
@@ -570,6 +1119,13 @@
       const f = t => t > 0.008856 ? Math.cbrt(t) : (7.787 * t + 16 / 116);
       const fx = f(X), fy = f(Y), fz = f(Z);
       return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+    }
+
+    function labDist(c1, c2) {
+      const dL = (c1[0] - c2[0]) * 0.75;
+      const da = (c1[1] - c2[1]) * 1.35;
+      const db = (c1[2] - c2[2]) * 1.25;
+      return Math.sqrt(dL * dL + da * da + db * db);
     }
 
     function otsuThreshold(hist, total) {
@@ -609,10 +1165,38 @@
       return out;
     }
 
+    function filterSmallComponents(bin, w, h, minArea) {
+      const visited = new Uint8Array(w * h);
+      const out = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      const dirs = [1, -1, w, -w];
+      for (let i = 0; i < w * h; i++) {
+        if (!bin[i] || visited[i]) continue;
+        let head = 0, tail = 0;
+        queue[tail++] = i;
+        visited[i] = 1;
+        while (head < tail) {
+          const cur = queue[head++];
+          const cx = cur % w;
+          for (let d = 0; d < 4; d++) {
+            const nxt = cur + dirs[d];
+            if (nxt < 0 || nxt >= w * h || visited[nxt] || !bin[nxt]) continue;
+            if (d === 0 && cx === w - 1) continue;
+            if (d === 1 && cx === 0) continue;
+            visited[nxt] = 1;
+            queue[tail++] = nxt;
+          }
+        }
+        if (tail >= minArea) {
+          for (let j = 0; j < tail; j++) out[queue[j]] = 1;
+        }
+      }
+      return out;
+    }
+
     function onSliderChange() {
       const val = parseInt(document.getElementById('threshSlider').value, 10);
-      const auto = document.getElementById('autoOtsu').checked;
-      document.getElementById('threshLabel').textContent = auto ? `Otsu (${val >= 0 ? '+' : ''}${val})` : `Thủ công (${128 + val * 2})`;
+      document.getElementById('threshLabel').textContent = val > 0 ? `+${val}` : `${val}`;
       recomputeAI();
     }
 
@@ -623,20 +1207,26 @@
       const L = Math.hypot(dx, dy);
       if (L < 20) return;
 
-      const ux = dx / L, uy = dy / L;       // Axis top -> bot
-      const px = -uy, py = ux;              // Perpendicular axis
-      const gw = Math.max(40, Math.min(180, Math.round(foot.halfW * 2)));
-      const gh = Math.max(60, Math.min(300, Math.round(L)));
+      const ux = dx / L, uy = dy / L;
+      const px = uy, py = -ux;
+
+      const gw = Math.max(48, Math.min(180, Math.round(foot.halfW * 2)));
+      const gh = Math.max(72, Math.min(300, Math.round(L)));
 
       const mode = document.getElementById('aiMode').value;
       const useSkinFilter = document.getElementById('skinFilter').checked;
-      const autoOtsu = document.getElementById('autoOtsu').checked;
       const offset = parseInt(document.getElementById('threshSlider').value, 10);
-      document.getElementById('threshLabel').textContent = autoOtsu ? `Otsu (${offset >= 0 ? '+' : ''}${offset})` : `Thủ công (${128 + offset * 2})`;
 
       const scores = new Float32Array(gw * gh);
       const valid = new Uint8Array(gw * gh);
+      const binRaw = new Uint8Array(gw * gh);
+
       const src = workData.data, sw = workData.width, sh = workData.height;
+
+      const cCanvas = document.createElement('canvas');
+      cCanvas.width = gw; cCanvas.height = gh;
+      const cctx = cCanvas.getContext('2d');
+      const cImg = cctx.createImageData(gw, gh);
 
       let minS = Infinity, maxS = -Infinity, validCount = 0;
 
@@ -648,22 +1238,39 @@
           const sy = Math.round(foot.top.y + uy * v + py * u);
           const k = gy * gw + gx;
           if (sx < 0 || sy < 0 || sx >= sw || sy >= sh) continue;
+
           const idx = (sy * sw + sx) * 4;
           const r = src[idx], g = src[idx + 1], b = src[idx + 2];
+          cImg.data[k * 4] = r; cImg.data[k * 4 + 1] = g; cImg.data[k * 4 + 2] = b; cImg.data[k * 4 + 3] = 255;
 
-          if (mode === 'ambient') {
+          const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+          const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+
+          if (mode === 'eyedropper' && samples.contact) {
+            const lab = rgbToLab(r, g, b);
+            const dC = labDist(lab, samples.contact.lab);
+            const dA = samples.arch ? labDist(lab, samples.arch.lab) : 999;
+            const dB = samples.bg ? labDist(lab, samples.bg.lab) : 999;
+            const maxAllow = Math.max(8, 28 - offset * 0.45);
+            const archMargin = offset * 0.25;
+            if (dC < maxAllow && (dC + archMargin) < dA && dC < dB) {
+              binRaw[k] = 1;
+            }
+            valid[k] = 1;
+            validCount++;
+          } else if (mode === 'ambient' || (mode === 'eyedropper' && !samples.contact)) {
             const [Lval, aVal, bVal] = rgbToLab(r, g, b);
-            // Exclude dark/blue mirror/jeans background if skinFilter enabled
-            if (useSkinFilter && !(Lval > 28 && bVal > 3 && (r - b) > 6)) continue;
-            // Pressed sole: higher L*, higher b* (pale ivory/yellowish), lower a* (less pink)
-            const s = Lval * 1.0 + bVal * 1.2 - aVal * 1.65;
+            if (useSkinFilter) {
+              const isWarmSkin = (Lval > 26 && Lval < 86) && (bVal > 8.5) && (aVal > 0.5) && ((r - b) > 18) && (sat > 0.16);
+              if (!isWarmSkin) continue;
+            }
+            const s = Lval * 0.65 + bVal * 1.45 - aVal * 1.95;
             scores[k] = s;
             valid[k] = 1;
             validCount++;
             if (s < minS) minS = s;
             if (s > maxS) maxS = s;
           } else {
-            // LED Blue FTIR: contact glows bright cyan-white (high G and R relative to dark blue)
             const s = 0.35 * r + 0.55 * g + 0.10 * b;
             scores[k] = s;
             valid[k] = 1;
@@ -673,35 +1280,38 @@
           }
         }
       }
+      cctx.putImageData(cImg, 0, 0);
 
-      if (validCount < 50 || maxS <= minS) {
-        lastResult = null;
-        drawAICanvas();
-        return;
+      let bin;
+      if (mode === 'eyedropper' && samples.contact) {
+        bin = binRaw;
+      } else {
+        if (validCount < 50 || maxS <= minS) {
+          lastResult = null;
+          drawAICanvas();
+          return;
+        }
+        const hist = new Int32Array(256);
+        const norm = new Uint8Array(gw * gh);
+        const span = maxS - minS;
+        for (let k = 0; k < gw * gh; k++) {
+          if (!valid[k]) continue;
+          const v255 = Math.max(0, Math.min(255, Math.round(((scores[k] - minS) / span) * 255)));
+          norm[k] = v255;
+          hist[v255]++;
+        }
+        const baseT = otsuThreshold(hist, validCount);
+        const finalT = Math.max(5, Math.min(250, baseT + offset * 2));
+        bin = new Uint8Array(gw * gh);
+        for (let k = 0; k < gw * gh; k++) {
+          if (valid[k] && norm[k] >= finalT) bin[k] = 1;
+        }
       }
 
-      const hist = new Int32Array(256);
-      const norm = new Uint8Array(gw * gh);
-      const span = maxS - minS;
-      for (let k = 0; k < gw * gh; k++) {
-        if (!valid[k]) continue;
-        const v255 = Math.max(0, Math.min(255, Math.round(((scores[k] - minS) / span) * 255)));
-        norm[k] = v255;
-        hist[v255]++;
-      }
-
-      const baseT = autoOtsu ? otsuThreshold(hist, validCount) : 128;
-      const finalT = Math.max(5, Math.min(250, baseT + offset * 2));
-
-      let bin = new Uint8Array(gw * gh);
-      for (let k = 0; k < gw * gh; k++) {
-        if (valid[k] && norm[k] >= finalT) bin[k] = 1;
-      }
-      // Morphological Closing + Opening to remove speckles and fill tiny pinholes
       bin = morph3x3(morph3x3(bin, gw, gh, true), gw, gh, false);
       bin = morph3x3(morph3x3(bin, gw, gh, false), gw, gh, true);
+      bin = filterSmallComponents(bin, gw, gh, Math.max(25, Math.round(gw * gh * 0.012)));
 
-      // Compute A, B, C areas
       const y1 = Math.floor(gh / 3), y2 = Math.floor((2 * gh) / 3);
       let cntA = 0, cntB = 0, cntC = 0;
       const mCanvas = document.createElement('canvas');
@@ -709,19 +1319,43 @@
       const mctx = mCanvas.getContext('2d');
       const mImg = mctx.createImageData(gw, gh);
 
+      const mBW = document.createElement('canvas');
+      mBW.width = gw; mBW.height = gh;
+      const bwctx = mBW.getContext('2d');
+      const bwImg = bwctx.createImageData(gw, gh);
+
       for (let gy = 0; gy < gh; gy++) {
         for (let gx = 0; gx < gw; gx++) {
           const k = gy * gw + gx;
+          const p = k * 4;
           if (bin[k]) {
             if (gy < y1) cntA++;
             else if (gy < y2) cntB++;
             else cntC++;
-            const p = k * 4;
             mImg.data[p] = 16; mImg.data[p + 1] = 185; mImg.data[p + 2] = 129; mImg.data[p + 3] = 145;
+            bwImg.data[p] = 229; bwImg.data[p + 1] = 231; bwImg.data[p + 2] = 235; bwImg.data[p + 3] = 255;
+          } else {
+            bwImg.data[p] = 24; bwImg.data[p + 1] = 26; bwImg.data[p + 2] = 31; bwImg.data[p + 3] = 255;
           }
         }
       }
       mctx.putImageData(mImg, 0, 0);
+      bwctx.putImageData(bwImg, 0, 0);
+
+      const drawThirds = (ctx, w, h) => {
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(0, h / 3); ctx.lineTo(w, h / 3);
+        ctx.moveTo(0, (2 * h) / 3); ctx.lineTo(w, (2 * h) / 3);
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      cropPrev.width = gw; cropPrev.height = gh;
+      cropPrevCtx.drawImage(cCanvas, 0, 0);
+      drawThirds(cropPrevCtx, gw, gh);
+
+      maskPrev.width = gw; maskPrev.height = gh;
+      maskPrevCtx.drawImage(mBW, 0, 0);
+      drawThirds(maskPrevCtx, gw, gh);
 
       const total = cntA + cntB + cntC;
       if (total > 0) {
@@ -738,15 +1372,19 @@
         document.getElementById('pctB').textContent = lastResult.pctB.toFixed(1) + '%';
         document.getElementById('pctC').textContent = lastResult.pctC.toFixed(1) + '%';
         const b = classifyAI(ai);
-        document.getElementById('aiBadge').innerHTML = `<span class="badge ${b.cls}">${b.label}</span>`;
+        document.getElementById('aiBadge').innerHTML = `<span class="tag ${b.cls}">${b.label}</span>`;
+      } else {
+        lastResult = null;
+        document.getElementById('aiValue').textContent = '0.000';
+        document.getElementById('aiBadge').innerHTML = '<span class="tag tag-warn">Không nhận diện được</span>';
       }
       drawAICanvas();
     }
 
     function classifyAI(ai) {
-      if (ai >= 0.26) return { label: 'Bàn chân bẹt (AI ≥ 0.26)', cls: 'b-danger', short: 'Bẹt' };
-      if (ai <= 0.21) return { label: 'Vòm cao (AI ≤ 0.21)', cls: 'b-info', short: 'Vòm cao' };
-      return { label: 'Bình thường (0.21 < AI < 0.26)', cls: 'b-ok', short: 'Bình thường' };
+      if (ai >= 0.26) return { label: 'Bàn chân bẹt (≥ 0.26)', cls: 'tag-danger', short: 'Bẹt' };
+      if (ai <= 0.21) return { label: 'Vòm cao (≤ 0.21)', cls: 'tag-info', short: 'Vòm cao' };
+      return { label: 'Bình thường', cls: 'tag-ok', short: 'Bình thường' };
     }
 
     function drawAICanvas() {
@@ -755,14 +1393,14 @@
       aiCtx.drawImage(workCanvas, 0, 0);
 
       if (warpMode) {
-        aiCtx.strokeStyle = '#38bdf8';
-        aiCtx.lineWidth = 2.5;
+        aiCtx.strokeStyle = '#60a5fa';
+        aiCtx.lineWidth = 2;
         aiCtx.beginPath();
         warpPts.forEach((p, i) => i === 0 ? aiCtx.moveTo(p.x, p.y) : aiCtx.lineTo(p.x, p.y));
         aiCtx.closePath();
         aiCtx.stroke();
-        const names = ['TL', 'TR', 'BR', 'BL'];
-        warpPts.forEach((p, i) => drawHandle(aiCtx, p.x, p.y, '#0ea5e9', names[i]));
+        const names = ['1', '2', '3', '4'];
+        warpPts.forEach((p, i) => drawHandle(aiCtx, p.x, p.y, '#1d4ed8', names[i]));
         return;
       }
 
@@ -774,54 +1412,50 @@
       aiCtx.translate(foot.top.x, foot.top.y);
       aiCtx.rotate(angle);
 
-      // Overlay contact mask
       if (lastResult && document.getElementById('showMask').checked) {
         aiCtx.drawImage(lastResult.maskCanvas, -foot.halfW, 0, foot.halfW * 2, L);
       }
 
-      // Draw bounding box & A/B/C thirds
-      aiCtx.strokeStyle = '#38bdf8';
-      aiCtx.lineWidth = 2;
+      aiCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+      aiCtx.lineWidth = 1.5;
       aiCtx.strokeRect(-foot.halfW, 0, foot.halfW * 2, L);
 
-      aiCtx.setLineDash([6, 4]);
-      aiCtx.strokeStyle = '#facc15';
+      aiCtx.setLineDash([5, 4]);
+      aiCtx.strokeStyle = '#f59e0b';
       aiCtx.beginPath();
       aiCtx.moveTo(-foot.halfW, L / 3); aiCtx.lineTo(foot.halfW, L / 3);
       aiCtx.moveTo(-foot.halfW, (2 * L) / 3); aiCtx.lineTo(foot.halfW, (2 * L) / 3);
       aiCtx.stroke();
       aiCtx.setLineDash([]);
 
-      aiCtx.fillStyle = '#fef08a';
-      aiCtx.font = 'bold 14px sans-serif';
+      aiCtx.fillStyle = '#fbbf24';
+      aiCtx.font = 'bold 13px monospace';
       aiCtx.fillText('A', -foot.halfW + 6, L / 6);
       aiCtx.fillText('B', -foot.halfW + 6, L / 2);
       aiCtx.fillText('C', -foot.halfW + 6, (5 * L) / 6);
 
-      // Longitudinal axis
-      aiCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      aiCtx.strokeStyle = 'rgba(255,255,255,0.45)';
       aiCtx.beginPath(); aiCtx.moveTo(0, 0); aiCtx.lineTo(0, L); aiCtx.stroke();
       aiCtx.restore();
 
-      // Handles
       const ux = dx / (L || 1), uy = dy / (L || 1);
-      const px = -uy, py = ux;
+      const px = uy, py = -ux;
       const wPt = { x: (foot.top.x + foot.bot.x) / 2 + px * foot.halfW, y: (foot.top.y + foot.bot.y) / 2 + py * foot.halfW };
-      drawHandle(aiCtx, foot.top.x, foot.top.y, '#ef4444', 'T');
-      drawHandle(aiCtx, foot.bot.x, foot.bot.y, '#22c55e', 'G');
-      drawHandle(aiCtx, wPt.x, wPt.y, '#3b82f6', 'W');
+      drawHandle(aiCtx, foot.top.x, foot.top.y, '#dc2626', 'T');
+      drawHandle(aiCtx, foot.bot.x, foot.bot.y, '#16a34a', 'G');
+      drawHandle(aiCtx, wPt.x, wPt.y, '#2563eb', 'W');
     }
 
     function drawHandle(ctx, x, y, color, text) {
       ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.arc(x, y, 9, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ffffff';
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, x, y);
@@ -842,6 +1476,21 @@
     function onAIDown(e) {
       if (!workCanvas) return;
       const p = getCanvasPos(aiCanvas, e);
+
+      if (pickTarget) {
+        const s = samplePatch(p.x, p.y);
+        if (s) {
+          samples[pickTarget] = s;
+          const swId = pickTarget === 'contact' ? 'swContact' : (pickTarget === 'arch' ? 'swArch' : 'swBg');
+          document.getElementById(swId).style.background = `rgb(${Math.round(s.r)},${Math.round(s.g)},${Math.round(s.b)})`;
+          document.getElementById('aiMode').value = 'eyedropper';
+          pickTarget = null;
+          updatePickButtons();
+          recomputeAI();
+        }
+        return;
+      }
+
       if (warpMode) {
         for (let i = 0; i < 4; i++) {
           if (Math.hypot(p.x - warpPts[i].x, p.y - warpPts[i].y) < 22) { dragging = 'warp-' + i; return; }
@@ -850,12 +1499,12 @@
       }
       const dx = foot.bot.x - foot.top.x, dy = foot.bot.y - foot.top.y;
       const L = Math.hypot(dx, dy) || 1;
-      const px = -dy / L, py = dx / L;
+      const px = dy / L, py = -dx / L;
       const wPt = { x: (foot.top.x + foot.bot.x) / 2 + px * foot.halfW, y: (foot.top.y + foot.bot.y) / 2 + py * foot.halfW };
 
-      if (Math.hypot(p.x - foot.top.x, p.y - foot.top.y) < 22) dragging = 'top';
-      else if (Math.hypot(p.x - foot.bot.x, p.y - foot.bot.y) < 22) dragging = 'bot';
-      else if (Math.hypot(p.x - wPt.x, p.y - wPt.y) < 22) dragging = 'width';
+      if (Math.hypot(p.x - foot.top.x, p.y - foot.top.y) < 24) dragging = 'top';
+      else if (Math.hypot(p.x - foot.bot.x, p.y - foot.bot.y) < 24) dragging = 'bot';
+      else if (Math.hypot(p.x - wPt.x, p.y - wPt.y) < 24) dragging = 'width';
     }
 
     function onAIMove(e) {
@@ -885,25 +1534,27 @@
     window.addEventListener('touchend', () => dragging = null);
 
     function saveAI(side) {
-      if (!lastResult) return alert('Chưa có kết quả Arch Index để lưu!');
+      if (!lastResult) return alert('Chưa có kết quả Arch Index.');
       state[side].ai = lastResult.ai;
       state[side].pctA = lastResult.pctA;
       state[side].pctB = lastResult.pctB;
       state[side].pctC = lastResult.pctC;
-      updateSavedAIStatus();
+      updateSavedDisplay();
     }
 
-    function updateSavedAIStatus() {
-      const l = state.left.ai !== null ? `Trái: AI = ${state.left.ai.toFixed(3)}` : 'Trái: chưa lưu';
-      const r = state.right.ai !== null ? `Phải: AI = ${state.right.ai.toFixed(3)}` : 'Phải: chưa lưu';
-      document.getElementById('savedAIStatus').textContent = `Đã lưu — ${l} | ${r}`;
+    function updateSavedDisplay() {
+      document.getElementById('savedLeftAI').textContent = state.left.ai !== null ? state.left.ai.toFixed(3) : '—';
+      document.getElementById('savedRightAI').textContent = state.right.ai !== null ? state.right.ai.toFixed(3) : '—';
+      document.getElementById('savedLeftAng').textContent = state.left.angle !== null ? (state.left.angle >= 0 ? '+' : '') + state.left.angle.toFixed(1) + '°' : '—';
+      document.getElementById('savedRightAng').textContent = state.right.angle !== null ? (state.right.angle >= 0 ? '+' : '') + state.right.angle.toFixed(1) + '°' : '—';
     }
 
     // ==================== TAB 2: HEEL ANGLE ====================
     const angCanvas = document.getElementById('angCanvas');
     const angCtx = angCanvas.getContext('2d');
     let angImg = null;
-    let angPts = []; // [T1, T2, A, B]
+    let angPts = [];
+    let angDragging = -1;
     let currentAngle = null;
 
     document.getElementById('angFile').addEventListener('change', e => {
@@ -925,25 +1576,47 @@
       img.src = URL.createObjectURL(f);
     });
 
-    angCanvas.addEventListener('click', e => {
+    function onAngDown(e) {
       if (!angImg) return;
-      if (angPts.length >= 4) angPts = [];
-      angPts.push(getCanvasPos(angCanvas, e));
+      const p = getCanvasPos(angCanvas, e);
+      for (let i = 0; i < angPts.length; i++) {
+        if (Math.hypot(p.x - angPts[i].x, p.y - angPts[i].y) < 20) {
+          angDragging = i;
+          return;
+        }
+      }
+      if (angPts.length < 4) {
+        angPts.push(p);
+        recomputeAngle();
+      }
+    }
+
+    function onAngMove(e) {
+      if (angDragging < 0) return;
+      e.preventDefault();
+      angPts[angDragging] = getCanvasPos(angCanvas, e);
       recomputeAngle();
-    });
+    }
+
+    angCanvas.addEventListener('mousedown', onAngDown);
+    angCanvas.addEventListener('touchstart', onAngDown, { passive: false });
+    window.addEventListener('mousemove', onAngMove);
+    window.addEventListener('touchmove', onAngMove, { passive: false });
+    window.addEventListener('mouseup', () => angDragging = -1);
+    window.addEventListener('touchend', () => angDragging = -1);
 
     function clearAnglePoints() {
       angPts = [];
       currentAngle = null;
       document.getElementById('angValue').textContent = '—';
-      document.getElementById('angBadge').innerHTML = '<span class="badge b-info">Chưa đo</span>';
+      document.getElementById('angBadge').innerHTML = '<span class="tag tag-neutral">Chưa đo</span>';
       drawAngCanvas();
     }
 
     function classifyAngle(deg) {
-      if (deg > 5.0) return { label: 'Vẹo ngoài — Valgus (> 5°)', cls: 'b-danger' };
-      if (deg < 0.0) return { label: 'Vẹo trong — Varus (< 0°)', cls: 'b-info' };
-      return { label: 'Trung tính (0° – 5°)', cls: 'b-ok' };
+      if (deg > 5.0) return { label: 'Vẹo ngoài (> 5°)', cls: 'tag-danger' };
+      if (deg < 0.0) return { label: 'Vẹo trong (< 0°)', cls: 'tag-info' };
+      return { label: 'Trung tính (0°–5°)', cls: 'tag-ok' };
     }
 
     function recomputeAngle() {
@@ -955,13 +1628,12 @@
       const cross = v1x * v2y - v1y * v2x;
       const dot = v1x * v2x + v1y * v2y;
       let deg = (Math.atan2(cross, dot) * 180) / Math.PI;
-      // Looking from behind: Left foot Valgus -> B shifts left (cross > 0); Right foot Valgus -> B shifts right (cross < 0)
       const side = document.getElementById('angFootSide').value;
       if (side === 'right') deg = -deg;
       currentAngle = deg;
       document.getElementById('angValue').textContent = (deg >= 0 ? '+' : '') + deg.toFixed(1) + '°';
       const b = classifyAngle(deg);
-      document.getElementById('angBadge').innerHTML = `<span class="badge ${b.cls}">${b.label}</span>`;
+      document.getElementById('angBadge').innerHTML = `<span class="tag ${b.cls}">${b.label}</span>`;
     }
 
     function drawAngCanvas() {
@@ -969,11 +1641,11 @@
       angCtx.clearRect(0, 0, angCanvas.width, angCanvas.height);
       angCtx.drawImage(angImg, 0, 0, angCanvas.width, angCanvas.height);
       if (angPts.length >= 2) {
-        angCtx.strokeStyle = '#38bdf8'; angCtx.lineWidth = 3;
+        angCtx.strokeStyle = '#3b82f6'; angCtx.lineWidth = 2.5;
         angCtx.beginPath(); angCtx.moveTo(angPts[0].x, angPts[0].y); angCtx.lineTo(angPts[1].x, angPts[1].y); angCtx.stroke();
       }
       if (angPts.length >= 4) {
-        angCtx.strokeStyle = '#f97316'; angCtx.lineWidth = 3;
+        angCtx.strokeStyle = '#ea580c'; angCtx.lineWidth = 2.5;
         angCtx.beginPath(); angCtx.moveTo(angPts[2].x, angPts[2].y); angCtx.lineTo(angPts[3].x, angPts[3].y); angCtx.stroke();
       }
       const labels = ['T1', 'T2', 'A', 'B'];
@@ -982,10 +1654,10 @@
     }
 
     function saveAngleFromCanvas() {
-      if (currentAngle === null) return alert('Hãy chấm đủ 4 điểm T1, T2, A, B trước!');
+      if (currentAngle === null) return alert('Chưa đủ 4 điểm T1, T2, A, B.');
       const side = document.getElementById('angFootSide').value;
       state[side].angle = currentAngle;
-      alert(`Đã lưu góc trục gót ${side === 'left' ? 'Chân Trái' : 'Chân Phải'}: ${currentAngle.toFixed(1)}°`);
+      updateSavedDisplay();
     }
 
     function applyManualAngles() {
@@ -993,86 +1665,111 @@
       const r = parseFloat(document.getElementById('manualRightAng').value);
       if (!isNaN(l)) state.left.angle = l;
       if (!isNaN(r)) state.right.angle = r;
-      alert('Đã cập nhật góc trục gót vào phiếu Double-Check!');
+      updateSavedDisplay();
     }
 
-    // ==================== TAB 3: DOUBLE-CHECK & EXPORT ====================
+    // ==================== TAB 3: DOUBLE-CHECK REPORT ====================
     function doubleCheckVerdict(ai, ang) {
-      if (ai === null && ang === null) return { title: 'Chưa có dữ liệu', cls: 'b-info', note: 'Vui lòng đo ít nhất 1 chỉ số ở Tab 1 hoặc Tab 2.' };
+      if (ai === null && ang === null) return { title: 'Chưa có dữ liệu', cls: 'tag-neutral', note: 'Chưa có kết quả đo từ Arch Index hoặc Góc trục gót.' };
       if (ai !== null && ang === null) {
         const b = classifyAI(ai);
-        return { title: `Chỉ mới có Podoscope: ${b.short}`, cls: b.cls, note: 'Bổ sung góc trục gót ở Tab 2 để hoàn tất Double-Check.' };
+        return { title: `Chỉ có AI: ${b.short}`, cls: b.cls, note: 'Cần bổ sung góc trục gót ở mục 02 để đối chiếu chéo.' };
       }
       if (ai === null && ang !== null) {
         const b = classifyAngle(ang);
-        return { title: `Chỉ mới có góc gót: ${b.label}`, cls: b.cls, note: 'Bổ sung ảnh Podoscope ở Tab 1 để hoàn tất Double-Check.' };
+        return { title: `Chỉ có α: ${b.label}`, cls: b.cls, note: 'Cần bổ sung ảnh Podoscope ở mục 01 để đối chiếu chéo.' };
       }
       const flatAI = ai >= 0.26;
       const highAI = ai <= 0.21;
       const valgus = ang > 5.0;
-      if (flatAI && valgus) return { title: 'NGUY CƠ CAO BÀN CHÂN BẸT RÕ RỆT', cls: 'b-danger', note: 'Đồng thuận 2/2: Diện tích vòm giữa sụp rộng (AI ≥ 0.26) kèm vẹo ngoài trục gót (α > 5°).' };
-      if (!flatAI && valgus) return { title: 'LỆCH TRỤC GÓT / XOAY SẤP CỔ CHÂN', cls: 'b-warn', note: 'Góc trục gót vẹo ngoài (> 5°) nhưng vòm chân chưa sụp hẳn (AI < 0.26). Cần theo dõi.' };
-      if (flatAI && !valgus) return { title: 'VÒM THẤP HOẶC BẸT GIẢ (FAT FOOT)', cls: 'b-warn', note: 'AI ≥ 0.26 nhưng trục gót không bị vẹo ngoài (α ≤ 5°). Có thể do mô mỡ lòng bàn chân dày.' };
-      if (highAI) return { title: 'BÀN CHÂN VÒM CAO (PES CAVUS)', cls: 'b-info', note: 'AI ≤ 0.21, diện tích tiếp xúc vùng giữa mảnh.' };
-      return { title: 'BÀN CHÂN BÌNH THƯỜNG', cls: 'b-ok', note: 'Cả Arch Index và góc trục gót đều nằm trong giới hạn sinh lý bình thường.' };
+      if (flatAI && valgus) return { title: 'Nguy cơ cao bàn chân bẹt', cls: 'tag-danger', note: 'Đồng thuận 2/2: Sụp vòm dọc (AI ≥ 0.26) kèm vẹo ngoài trục gót (α > 5°).' };
+      if (!flatAI && valgus) return { title: 'Lệch trục gót đơn thuần', cls: 'tag-warn', note: 'Trục gót vẹo ngoài (α > 5°) nhưng diện tích vòm chưa vượt ngưỡng bẹt.' };
+      if (flatAI && !valgus) return { title: 'Vòm thấp / Bẹt giả', cls: 'tag-warn', note: 'AI ≥ 0.26 nhưng trục gót không vẹo ngoài (α ≤ 5°). Có thể do mô mỡ dày.' };
+      if (highAI) return { title: 'Bàn chân vòm cao', cls: 'tag-info', note: 'AI ≤ 0.21, diện tích tiếp xúc vùng giữa mảnh.' };
+      return { title: 'Bàn chân bình thường', cls: 'tag-ok', note: 'Arch Index và góc trục gót đều nằm trong giới hạn bình thường.' };
     }
 
     function renderFootCard(side, title) {
       const d = state[side];
       const v = doubleCheckVerdict(d.ai, d.angle);
       return `
-        <h3 style="margin-top:0;">${title}</h3>
-        <div style="margin-bottom:8px;"><span class="badge ${v.cls}">${v.title}</span></div>
-        <div style="font-size:0.9rem;">
-          • <strong>Arch Index (AI):</strong> ${d.ai !== null ? d.ai.toFixed(3) + ` (A:${d.pctA.toFixed(0)}% / B:${d.pctB.toFixed(0)}% / C:${d.pctC.toFixed(0)}%)` : 'Chưa đo'}<br/>
-          • <strong>Góc trục gót (&alpha;):</strong> ${d.angle !== null ? (d.angle >= 0 ? '+' : '') + d.angle.toFixed(1) + '°' : 'Chưa đo'}
+        <div class="foot-box-head">
+          <strong>${title}</strong>
+          <span class="tag ${v.cls}">${v.title}</span>
         </div>
-        <div style="font-size:0.82rem;color:var(--muted);margin-top:8px;">${v.note}</div>
+        <table class="kv-list">
+          <tr>
+            <td>Arch Index (AI)</td>
+            <td>${d.ai !== null ? d.ai.toFixed(3) : '—'}</td>
+          </tr>
+          <tr>
+            <td>Tỷ lệ vùng (A / B / C)</td>
+            <td>${d.ai !== null ? `${d.pctA.toFixed(1)}% / ${d.pctB.toFixed(1)}% / ${d.pctC.toFixed(1)}%` : '—'}</td>
+          </tr>
+          <tr>
+            <td>Góc trục gót (&alpha;)</td>
+            <td>${d.angle !== null ? (d.angle >= 0 ? '+' : '') + d.angle.toFixed(1) + '°' : '—'}</td>
+          </tr>
+        </table>
+        <div class="sub-note">${v.note}</div>
       `;
     }
 
     function renderReport() {
-      document.getElementById('reportLeft').innerHTML = renderFootCard('left', 'CHÂN TRÁI (LEFT)');
-      document.getElementById('reportRight').innerHTML = renderFootCard('right', 'CHÂN PHẢI (RIGHT)');
+      document.getElementById('reportLeft').innerHTML = renderFootCard('left', 'Chân Trái (Left)');
+      document.getElementById('reportRight').innerHTML = renderFootCard('right', 'Chân Phải (Right)');
     }
 
     function exportReportPNG() {
       renderReport();
       const c = document.createElement('canvas');
-      c.width = 1000; c.height = 540;
+      c.width = 960; c.height = 500;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#0f766e'; ctx.fillRect(0, 0, c.width, 82);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText('PHIẾU ĐÁNH GIÁ DOUBLE-CHECK BÀN CHÂN BẸT', 32, 38);
-      ctx.font = '15px sans-serif';
+
+      // Clean academic header
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('PHIẾU TỔNG HỢP ĐÁNH GIÁ BÀN CHÂN BẸT (DOUBLE-CHECK)', 32, 44);
+      ctx.fillStyle = '#6b7280';
+      ctx.font = '13px sans-serif';
       const name = document.getElementById('subjectName').value || 'Mẫu khảo sát';
-      ctx.fillText(`Đối tượng: ${name}   |   Ngày đo: ${new Date().toLocaleDateString('vi-VN')}`, 32, 65);
+      ctx.fillText(`Đối tượng: ${name}   |   Ngày đo: ${new Date().toLocaleDateString('vi-VN')}   |   Nhóm 11`, 32, 68);
+      ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(32, 84); ctx.lineTo(928, 84); ctx.stroke();
 
       const drawBox = (x, title, d) => {
         const v = doubleCheckVerdict(d.ai, d.angle);
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
-        ctx.strokeRect(x, 110, 450, 320);
-        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(title, x + 20, 145);
-        ctx.fillStyle = v.cls === 'b-danger' ? '#dc2626' : (v.cls === 'b-ok' ? '#16a34a' : '#d97706');
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillText(v.title, x + 20, 182);
-        ctx.fillStyle = '#334155'; ctx.font = '16px sans-serif';
-        ctx.fillText(`• Arch Index (AI): ${d.ai !== null ? d.ai.toFixed(3) : 'Chưa đo'}`, x + 20, 228);
-        ctx.fillText(`• Góc trục gót (α): ${d.angle !== null ? d.angle.toFixed(1) + '°' : 'Chưa đo'}`, x + 20, 260);
-        ctx.fillStyle = '#64748b'; ctx.font = '14px sans-serif';
-        wrapText(ctx, v.note, x + 20, 305, 410, 22);
-      };
-      drawBox(32, 'CHÂN TRÁI (LEFT)', state.left);
-      drawBox(518, 'CHÂN PHẢI (RIGHT)', state.right);
+        ctx.strokeStyle = '#d1d5db'; ctx.lineWidth = 1;
+        ctx.strokeRect(x, 108, 434, 300);
+        ctx.fillStyle = '#111827'; ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(title.toUpperCase(), x + 18, 138);
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.beginPath(); ctx.moveTo(x + 18, 150); ctx.lineTo(x + 416, 150); ctx.stroke();
 
-      ctx.fillStyle = '#64748b'; ctx.font = '13px sans-serif';
-      ctx.fillText('Tiêu chuẩn tham chiếu: Arch Index (Cavanagh & Rodgers: ≥ 0.26 Bẹt) + Góc trục gót STCA (> 5° Vẹo ngoài).', 32, 485);
+        ctx.fillStyle = v.cls === 'tag-danger' ? '#b91c1c' : (v.cls === 'tag-ok' ? '#15803d' : '#b45309');
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(v.title, x + 18, 182);
+
+        ctx.fillStyle = '#374151'; ctx.font = '14px monospace';
+        ctx.fillText(`Arch Index (AI):   ${d.ai !== null ? d.ai.toFixed(3) : '—'}`, x + 18, 224);
+        ctx.fillText(`Vùng A / B / C:    ${d.ai !== null ? `${d.pctA.toFixed(1)}% / ${d.pctB.toFixed(1)}% / ${d.pctC.toFixed(1)}%` : '—'}`, x + 18, 250);
+        ctx.fillText(`Góc trục gót (α):  ${d.angle !== null ? (d.angle >= 0 ? '+' : '') + d.angle.toFixed(1) + '°' : '—'}`, x + 18, 276);
+
+        ctx.fillStyle = '#6b7280'; ctx.font = '13px sans-serif';
+        wrapText(ctx, v.note, x + 18, 318, 396, 20);
+      };
+
+      drawBox(32, 'Chân Trái (Left)', state.left);
+      drawBox(494, 'Chân Phải (Right)', state.right);
+
+      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(32, 444); ctx.lineTo(928, 444); ctx.stroke();
+      ctx.fillStyle = '#6b7280'; ctx.font = '12px sans-serif';
+      ctx.fillText('Tham chiếu: Arch Index (Cavanagh & Rodgers, 1987: ≥ 0.26 Bẹt) • Góc trục gót STCA (> 5° Vẹo ngoài).', 32, 468);
 
       const link = document.createElement('a');
-      link.download = 'baocao-doublecheck-banchanbet.png';
+      link.download = 'phieu-danh-gia-ban-chan-bet.png';
       link.href = c.toDataURL('image/png');
       link.click();
     }
