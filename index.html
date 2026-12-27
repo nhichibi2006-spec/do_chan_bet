@@ -180,7 +180,7 @@
     .empty-state {
       color: #9ca3af;
       text-align: center;
-      max-width: 380px;
+      max-width: 400px;
       font-size: 13px;
     }
 
@@ -403,9 +403,7 @@
       border-radius: 4px;
     }
 
-    .preview-cell {
-      text-align: center;
-    }
+    .preview-cell { text-align: center; }
 
     .preview-cell canvas {
       max-width: 100%;
@@ -469,6 +467,64 @@
       font-weight: 600;
     }
 
+    /* Step checklist for landmarks (Tab 2) */
+    .step-list {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .step-list td {
+      padding: 5px 4px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    .step-list tr:last-child td { border-bottom: none; }
+
+    .step-list tr.is-next td {
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .step-list tr.is-auto td {
+      color: var(--ink-2);
+      background: #f9fafb;
+    }
+
+    .step-key {
+      width: 34px;
+      font-family: var(--mono);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .step-coord {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .step-banner {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid #bfdbfe;
+      padding: 6px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .step-banner.done {
+      color: var(--green);
+      background: var(--green-bg);
+      border-color: #bbf7d0;
+    }
+
     /* Report sheet (Tab 3) */
     .report-wrap {
       max-width: 960px;
@@ -504,9 +560,7 @@
       color: var(--ink-3);
     }
 
-    .sheet-body {
-      padding: 18px 20px;
-    }
+    .sheet-body { padding: 18px 20px; }
 
     .foot-cols {
       display: grid;
@@ -628,7 +682,6 @@
       </div>
 
       <aside class="inspector">
-        <!-- Result readout -->
         <div class="sec">
           <div class="sec-title">Kết quả Arch Index — AI = B / (A + B + C)</div>
           <div class="readout-head">
@@ -665,7 +718,6 @@
           </div>
         </div>
 
-        <!-- Segmentation settings -->
         <div class="sec">
           <div class="sec-title">Tách vùng tiếp xúc</div>
           <div class="field-row">
@@ -707,7 +759,6 @@
           </div>
         </div>
 
-        <!-- Save controls -->
         <div class="sec">
           <div class="sec-title">Lưu kết quả đo</div>
           <div class="btn-grid-2">
@@ -739,48 +790,75 @@
               Mở ảnh sau gót
               <input type="file" id="angFile" accept="image/*" hidden />
             </label>
-            <select id="angFootSide" onchange="recomputeAngle()">
+            <select id="angFootSide" onchange="onFootSideChange()">
               <option value="left">Chân Trái (bên trái ảnh)</option>
               <option value="right">Chân Phải (bên phải ảnh)</option>
             </select>
           </div>
           <div class="tool-group">
-            <button class="btn" onclick="clearAnglePoints()">Xóa các điểm</button>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--ink-2);cursor:pointer;margin-right:4px;">
+              <input type="checkbox" id="angLoupe" checked /> Kính lúp 3×
+            </label>
+            <button class="btn" onclick="undoAnglePoint()">Hoàn tác</button>
+            <button class="btn" onclick="clearAnglePoints()">Xóa hết</button>
           </div>
         </div>
 
         <div class="canvas-area">
           <div class="empty-state" id="angPlaceholder">
             <strong>Chưa có ảnh mặt sau cẳng chân &amp; gót</strong>
-            Chấm lần lượt 4 mốc giải phẫu: T1 (1/3 trên cẳng chân), T2 (2/3 dưới), A (trung điểm 2 mắt cá), B (trung điểm đáy gót).
+            Thứ tự chọn 5 điểm: K1, K2 (2 bờ ngoài nếp gấp sau gối → tự tính K), A1, A2 (2 mắt cá chân → tự tính A), và B (điểm cuối của gót).
           </div>
           <canvas id="angCanvas" class="main-canvas" style="display:none;"></canvas>
         </div>
 
         <div class="statusbar">
-          <span class="legend-item"><i class="dot" style="background:#2563eb;"></i><b>T1–T2:</b> Trục cẳng chân</span>
-          <span class="legend-item"><i class="dot" style="background:#ea580c;"></i><b>A–B:</b> Trục gót chân</span>
-          <span class="legend-item" style="color:var(--ink-3);">Có thể kéo trực tiếp từng điểm sau khi chấm để căn chỉnh.</span>
+          <span class="legend-item"><i class="dot" style="background:#0284c7;"></i><b>K1, K2 → K:</b> Nếp gấp sau gối</span>
+          <span class="legend-item"><i class="dot" style="background:#7c3aed;"></i><b>A1, A2 → A:</b> Hai mắt cá chân</span>
+          <span class="legend-item"><i class="dot" style="background:#ea580c;"></i><b>B:</b> Đáy gót</span>
+          <span class="legend-item" style="color:var(--ink-3);">Kéo trực tiếp từng điểm sau khi chấm để căn chỉnh.</span>
         </div>
       </div>
 
       <aside class="inspector">
         <div class="sec">
-          <div class="sec-title">Góc lệch trục gót (&alpha;)</div>
+          <div class="sec-title">Góc lệch trục gót (&alpha;) — Trục K→A so với A→B</div>
           <div class="readout-head">
             <div class="readout-num" id="angValue">—</div>
-            <div id="angBadge"><span class="tag tag-neutral">Chưa đo</span></div>
+            <div id="angBadge"><span class="tag tag-neutral">Chưa đủ điểm</span></div>
           </div>
-          <button class="btn btn-primary btn-block" onclick="saveAngleFromCanvas()">Lưu vào bảng tổng hợp</button>
+          <button class="btn btn-primary btn-block" id="btnSaveAngle" onclick="saveAngleFromCanvas()">Lưu góc Chân Trái</button>
           <table class="saved-table">
             <tr>
-              <td>Chân Trái (L)</td>
+              <td>Độ lớn góc |&alpha;|</td>
+              <td id="angAbs">—</td>
+            </tr>
+            <tr>
+              <td>Chiều dài KA (L)</td>
+              <td id="angLenKA">—</td>
+            </tr>
+            <tr>
+              <td>Đã lưu — Chân Trái (L)</td>
               <td id="savedLeftAng">—</td>
             </tr>
             <tr>
-              <td>Chân Phải (R)</td>
+              <td>Đã lưu — Chân Phải (R)</td>
               <td id="savedRightAng">—</td>
             </tr>
+          </table>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">Thứ tự chọn mốc (5 điểm)</div>
+          <div class="step-banner" id="angStepBanner">Tải ảnh sau gót để bắt đầu chấm điểm.</div>
+          <table class="step-list" id="angStepTable">
+            <tr id="rowK1"><td class="step-key" style="color:#0284c7;">K1</td><td>Bờ ngoài 1 nếp gấp sau gối</td><td class="step-coord" id="coordK1">—</td></tr>
+            <tr id="rowK2"><td class="step-key" style="color:#0284c7;">K2</td><td>Bờ ngoài 2 nếp gấp sau gối</td><td class="step-coord" id="coordK2">—</td></tr>
+            <tr class="is-auto"><td class="step-key" style="color:#dc2626;">K</td><td>Trung điểm K1–K2 (tự tính)</td><td class="step-coord" id="coordK">—</td></tr>
+            <tr id="rowA1"><td class="step-key" style="color:#7c3aed;">A1</td><td>Mắt cá chân 1 (trong / ngoài)</td><td class="step-coord" id="coordA1">—</td></tr>
+            <tr id="rowA2"><td class="step-key" style="color:#7c3aed;">A2</td><td>Mắt cá chân 2 (đối diện)</td><td class="step-coord" id="coordA2">—</td></tr>
+            <tr class="is-auto"><td class="step-key" style="color:#dc2626;">A</td><td>Trung điểm A1–A2 (tự tính)</td><td class="step-coord" id="coordA">—</td></tr>
+            <tr id="rowB"><td class="step-key" style="color:#ea580c;">B</td><td>Điểm cuối (đáy) gót chân</td><td class="step-coord" id="coordB">—</td></tr>
           </table>
         </div>
 
@@ -798,8 +876,9 @@
         </div>
 
         <div class="sec">
-          <div class="sec-title">Ngưỡng phân loại (STCA)</div>
+          <div class="sec-title">Quy ước dấu &amp; Ngưỡng (STCA)</div>
           <table class="saved-table" style="margin-top:0;">
+            <tr><td>Trái: B lệch trái / Phải: B lệch phải</td><td>+ (Valgus)</td></tr>
             <tr><td>Vẹo trong (Varus)</td><td>&alpha; &lt; 0°</td></tr>
             <tr><td>Trung tính</td><td>0° &le; &alpha; &le; 5°</td></tr>
             <tr><td>Vẹo ngoài (Valgus)</td><td>&alpha; &gt; 5°</td></tr>
@@ -1387,6 +1466,11 @@
       return { label: 'Bình thường', cls: 'tag-ok', short: 'Bình thường' };
     }
 
+    function getPxPerCss(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      return rect.width > 0 ? canvas.width / rect.width : 1;
+    }
+
     function drawAICanvas() {
       if (!workCanvas) return;
       aiCtx.clearRect(0, 0, aiCanvas.width, aiCanvas.height);
@@ -1400,7 +1484,7 @@
         aiCtx.closePath();
         aiCtx.stroke();
         const names = ['1', '2', '3', '4'];
-        warpPts.forEach((p, i) => drawHandle(aiCtx, p.x, p.y, '#1d4ed8', names[i]));
+        warpPts.forEach((p, i) => drawHandle(aiCtx, p.x, p.y, '#1d4ed8', names[i], 9));
         return;
       }
 
@@ -1441,41 +1525,43 @@
       const ux = dx / (L || 1), uy = dy / (L || 1);
       const px = uy, py = -ux;
       const wPt = { x: (foot.top.x + foot.bot.x) / 2 + px * foot.halfW, y: (foot.top.y + foot.bot.y) / 2 + py * foot.halfW };
-      drawHandle(aiCtx, foot.top.x, foot.top.y, '#dc2626', 'T');
-      drawHandle(aiCtx, foot.bot.x, foot.bot.y, '#16a34a', 'G');
-      drawHandle(aiCtx, wPt.x, wPt.y, '#2563eb', 'W');
+      drawHandle(aiCtx, foot.top.x, foot.top.y, '#dc2626', 'T', 9);
+      drawHandle(aiCtx, foot.bot.x, foot.bot.y, '#16a34a', 'G', 9);
+      drawHandle(aiCtx, wPt.x, wPt.y, '#2563eb', 'W', 9);
     }
 
-    function drawHandle(ctx, x, y, color, text) {
+    function drawHandle(ctx, x, y, color, text, r = 9) {
       ctx.beginPath();
-      ctx.arc(x, y, 9, 0, Math.PI * 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.lineWidth = 2;
+      ctx.lineWidth = Math.max(1.5, r * 0.22);
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 10px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, x, y);
-      ctx.textAlign = 'start';
-      ctx.textBaseline = 'alphabetic';
+      if (text) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(9, Math.round(r * 1.0))}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.textAlign = 'start';
+        ctx.textBaseline = 'alphabetic';
+      }
     }
 
     function getCanvasPos(canvas, e) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const touch = e.touches ? e.touches[0] : e;
       return {
-        x: (clientX - rect.left) * (canvas.width / rect.width),
-        y: (clientY - rect.top) * (canvas.height / rect.height)
+        x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+        y: (touch.clientY - rect.top) * (canvas.height / rect.height)
       };
     }
 
     function onAIDown(e) {
       if (!workCanvas) return;
       const p = getCanvasPos(aiCanvas, e);
+      const hitR = Math.max(18, 16 * getPxPerCss(aiCanvas));
 
       if (pickTarget) {
         const s = samplePatch(p.x, p.y);
@@ -1493,7 +1579,7 @@
 
       if (warpMode) {
         for (let i = 0; i < 4; i++) {
-          if (Math.hypot(p.x - warpPts[i].x, p.y - warpPts[i].y) < 22) { dragging = 'warp-' + i; return; }
+          if (Math.hypot(p.x - warpPts[i].x, p.y - warpPts[i].y) < hitR) { dragging = 'warp-' + i; return; }
         }
         return;
       }
@@ -1502,9 +1588,9 @@
       const px = dy / L, py = -dx / L;
       const wPt = { x: (foot.top.x + foot.bot.x) / 2 + px * foot.halfW, y: (foot.top.y + foot.bot.y) / 2 + py * foot.halfW };
 
-      if (Math.hypot(p.x - foot.top.x, p.y - foot.top.y) < 24) dragging = 'top';
-      else if (Math.hypot(p.x - foot.bot.x, p.y - foot.bot.y) < 24) dragging = 'bot';
-      else if (Math.hypot(p.x - wPt.x, p.y - wPt.y) < 24) dragging = 'width';
+      if (Math.hypot(p.x - foot.top.x, p.y - foot.top.y) < hitR) dragging = 'top';
+      else if (Math.hypot(p.x - foot.bot.x, p.y - foot.bot.y) < hitR) dragging = 'bot';
+      else if (Math.hypot(p.x - wPt.x, p.y - wPt.y) < hitR) dragging = 'width';
     }
 
     function onAIMove(e) {
@@ -1549,12 +1635,21 @@
       document.getElementById('savedRightAng').textContent = state.right.angle !== null ? (state.right.angle >= 0 ? '+' : '') + state.right.angle.toFixed(1) + '°' : '—';
     }
 
-    // ==================== TAB 2: HEEL ANGLE ====================
+    // ==================== TAB 2: HEEL ANGLE (K1,K2 -> K | A1,A2 -> A | B) ====================
     const angCanvas = document.getElementById('angCanvas');
     const angCtx = angCanvas.getContext('2d');
     let angImg = null;
+    // Order: [0: K1, 1: K2, 2: A1, 3: A2, 4: B]
+    const ANG_SPECS = [
+      { key: 'K1', rowId: 'rowK1', coordId: 'coordK1', color: '#0284c7', prompt: 'Bước 1/5: Click K1 — bờ ngoài thứ nhất của nếp gấp sau gối' },
+      { key: 'K2', rowId: 'rowK2', coordId: 'coordK2', color: '#0284c7', prompt: 'Bước 2/5: Click K2 — bờ ngoài đối diện của nếp gấp sau gối' },
+      { key: 'A1', rowId: 'rowA1', coordId: 'coordA1', color: '#7c3aed', prompt: 'Bước 3/5: Click A1 — mắt cá chân thứ nhất (trong hoặc ngoài)' },
+      { key: 'A2', rowId: 'rowA2', coordId: 'coordA2', color: '#7c3aed', prompt: 'Bước 4/5: Click A2 — mắt cá chân đối diện' },
+      { key: 'B',  rowId: 'rowB',  coordId: 'coordB',  color: '#ea580c', prompt: 'Bước 5/5: Click B — điểm cuối (chính giữa đáy) của gót chân' }
+    ];
     let angPts = [];
     let angDragging = -1;
+    let angHover = null;
     let currentAngle = null;
 
     document.getElementById('angFile').addEventListener('change', e => {
@@ -1563,7 +1658,7 @@
       const img = new Image();
       img.onload = () => {
         angImg = img;
-        const maxDim = 900;
+        const maxDim = 960;
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         angCanvas.width = Math.round(img.width * scale);
         angCanvas.height = Math.round(img.height * scale);
@@ -1571,46 +1666,72 @@
         angCanvas.style.display = 'block';
         angPts = [];
         currentAngle = null;
-        drawAngCanvas();
+        recomputeAngle();
       };
       img.src = URL.createObjectURL(f);
     });
 
+    function onFootSideChange() {
+      const side = document.getElementById('angFootSide').value;
+      document.getElementById('btnSaveAngle').textContent = side === 'left' ? 'Lưu góc Chân Trái' : 'Lưu góc Chân Phải';
+      recomputeAngle();
+    }
+
+    function getMid(p1, p2) {
+      return { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+    }
+
     function onAngDown(e) {
       if (!angImg) return;
       const p = getCanvasPos(angCanvas, e);
+      angHover = p;
+      const hitR = Math.max(16, 15 * getPxPerCss(angCanvas));
       for (let i = 0; i < angPts.length; i++) {
-        if (Math.hypot(p.x - angPts[i].x, p.y - angPts[i].y) < 20) {
+        if (Math.hypot(p.x - angPts[i].x, p.y - angPts[i].y) < hitR) {
           angDragging = i;
+          drawAngCanvas();
           return;
         }
       }
-      if (angPts.length < 4) {
+      if (angPts.length < 5) {
         angPts.push(p);
         recomputeAngle();
       }
     }
 
     function onAngMove(e) {
-      if (angDragging < 0) return;
-      e.preventDefault();
-      angPts[angDragging] = getCanvasPos(angCanvas, e);
-      recomputeAngle();
+      if (!angImg) return;
+      const p = getCanvasPos(angCanvas, e);
+      const inside = e.target === angCanvas || angDragging >= 0;
+      if (angDragging >= 0) {
+        e.preventDefault();
+        angPts[angDragging] = p;
+        angHover = p;
+        recomputeAngle();
+      } else if (inside) {
+        angHover = p;
+        drawAngCanvas();
+      }
     }
 
     angCanvas.addEventListener('mousedown', onAngDown);
     angCanvas.addEventListener('touchstart', onAngDown, { passive: false });
+    angCanvas.addEventListener('mouseleave', () => { if (angDragging < 0) { angHover = null; drawAngCanvas(); } });
     window.addEventListener('mousemove', onAngMove);
     window.addEventListener('touchmove', onAngMove, { passive: false });
-    window.addEventListener('mouseup', () => angDragging = -1);
-    window.addEventListener('touchend', () => angDragging = -1);
+    window.addEventListener('mouseup', () => { if (angDragging >= 0) { angDragging = -1; drawAngCanvas(); } });
+    window.addEventListener('touchend', () => { if (angDragging >= 0) { angDragging = -1; angHover = null; drawAngCanvas(); } });
+
+    function undoAnglePoint() {
+      if (angPts.length === 0) return;
+      angPts.pop();
+      recomputeAngle();
+    }
 
     function clearAnglePoints() {
       angPts = [];
       currentAngle = null;
-      document.getElementById('angValue').textContent = '—';
-      document.getElementById('angBadge').innerHTML = '<span class="tag tag-neutral">Chưa đo</span>';
-      drawAngCanvas();
+      recomputeAngle();
     }
 
     function classifyAngle(deg) {
@@ -1619,42 +1740,311 @@
       return { label: 'Trung tính (0°–5°)', cls: 'tag-ok' };
     }
 
+    function fmtCoord(pt) {
+      return pt ? `(${Math.round(pt.x)}, ${Math.round(pt.y)})` : '—';
+    }
+
+    function updateAngleChecklist(K, A) {
+      ANG_SPECS.forEach((sp, i) => {
+        document.getElementById(sp.coordId).textContent = fmtCoord(angPts[i]);
+        document.getElementById(sp.rowId).classList.toggle('is-next', Boolean(angImg) && angPts.length === i);
+      });
+      document.getElementById('coordK').textContent = fmtCoord(K);
+      document.getElementById('coordA').textContent = fmtCoord(A);
+
+      const banner = document.getElementById('angStepBanner');
+      if (!angImg) {
+        banner.textContent = 'Tải ảnh sau gót để bắt đầu chấm điểm.';
+        banner.classList.remove('done');
+      } else if (angPts.length < 5) {
+        banner.textContent = ANG_SPECS[angPts.length].prompt;
+        banner.classList.remove('done');
+      } else {
+        banner.textContent = 'Đủ 5 điểm. Có thể kéo từng mốc để căn chỉnh chính xác.';
+        banner.classList.add('done');
+      }
+    }
+
     function recomputeAngle() {
+      const K = angPts.length >= 2 ? getMid(angPts[0], angPts[1]) : null;
+      const A = angPts.length >= 4 ? getMid(angPts[2], angPts[3]) : null;
+      const B = angPts.length >= 5 ? angPts[4] : null;
+
+      updateAngleChecklist(K, A);
+
+      if (K && A) {
+        const L = Math.hypot(A.x - K.x, A.y - K.y);
+        document.getElementById('angLenKA').textContent = `${L.toFixed(1)} px`;
+      } else {
+        document.getElementById('angLenKA').textContent = '—';
+      }
+
+      if (K && A && B) {
+        const v1x = A.x - K.x, v1y = A.y - K.y;
+        const v2x = B.x - A.x, v2y = B.y - A.y;
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+        if (len1 < 1 || len2 < 1) {
+          currentAngle = null;
+          document.getElementById('angValue').textContent = '—';
+          document.getElementById('angAbs').textContent = '—';
+          document.getElementById('angBadge').innerHTML = '<span class="tag tag-neutral">Mốc trùng nhau</span>';
+        } else {
+          const cross = v1x * v2y - v1y * v2x;
+          const dot = v1x * v2x + v1y * v2y;
+          let deg = (Math.atan2(cross, dot) * 180) / Math.PI;
+          const side = document.getElementById('angFootSide').value;
+          if (side === 'right') deg = -deg;
+          currentAngle = deg;
+          document.getElementById('angValue').textContent = (deg >= 0 ? '+' : '') + deg.toFixed(1) + '°';
+          document.getElementById('angAbs').textContent = Math.abs(deg).toFixed(1) + '°';
+          const b = classifyAngle(deg);
+          document.getElementById('angBadge').innerHTML = `<span class="tag ${b.cls}">${b.label}</span>`;
+        }
+      } else {
+        currentAngle = null;
+        document.getElementById('angValue').textContent = '—';
+        document.getElementById('angAbs').textContent = '—';
+        document.getElementById('angBadge').innerHTML = '<span class="tag tag-neutral">Chưa đủ điểm</span>';
+      }
+
       drawAngCanvas();
-      if (angPts.length < 4) return;
-      const [T1, T2, A, B] = angPts;
-      const v1x = T2.x - T1.x, v1y = T2.y - T1.y;
-      const v2x = B.x - A.x, v2y = B.y - A.y;
-      const cross = v1x * v2y - v1y * v2x;
-      const dot = v1x * v2x + v1y * v2y;
-      let deg = (Math.atan2(cross, dot) * 180) / Math.PI;
-      const side = document.getElementById('angFootSide').value;
-      if (side === 'right') deg = -deg;
-      currentAngle = deg;
-      document.getElementById('angValue').textContent = (deg >= 0 ? '+' : '') + deg.toFixed(1) + '°';
-      const b = classifyAngle(deg);
-      document.getElementById('angBadge').innerHTML = `<span class="tag ${b.cls}">${b.label}</span>`;
+    }
+
+    function drawMidDot(ctx, pt, label, scale) {
+      const r = Math.max(5, 5 * scale);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#dc2626';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, 1.5 * scale);
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      const fs = Math.max(12, Math.round(12 * scale));
+      ctx.font = `bold ${fs}px monospace`;
+      const tx = pt.x + r + 5 * scale;
+      const ty = pt.y - r * 0.6;
+      ctx.lineWidth = 3 * scale;
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(label, tx, ty);
+      ctx.fillStyle = '#fef2f2';
+      ctx.fillText(label, tx, ty);
     }
 
     function drawAngCanvas() {
       if (!angImg) return;
+      const s = Math.max(0.75, Math.min(2.2, getPxPerCss(angCanvas)));
       angCtx.clearRect(0, 0, angCanvas.width, angCanvas.height);
       angCtx.drawImage(angImg, 0, 0, angCanvas.width, angCanvas.height);
-      if (angPts.length >= 2) {
-        angCtx.strokeStyle = '#3b82f6'; angCtx.lineWidth = 2.5;
-        angCtx.beginPath(); angCtx.moveTo(angPts[0].x, angPts[0].y); angCtx.lineTo(angPts[1].x, angPts[1].y); angCtx.stroke();
+
+      const K = angPts.length >= 2 ? getMid(angPts[0], angPts[1]) : null;
+      const A = angPts.length >= 4 ? getMid(angPts[2], angPts[3]) : null;
+      const B = angPts.length >= 5 ? angPts[4] : null;
+
+      // Knee crease segment K1 - K2
+      if (K) {
+        angCtx.save();
+        angCtx.strokeStyle = '#38bdf8';
+        angCtx.lineWidth = 2 * s;
+        angCtx.setLineDash([5 * s, 4 * s]);
+        angCtx.beginPath();
+        angCtx.moveTo(angPts[0].x, angPts[0].y);
+        angCtx.lineTo(angPts[1].x, angPts[1].y);
+        angCtx.stroke();
+        angCtx.restore();
       }
-      if (angPts.length >= 4) {
-        angCtx.strokeStyle = '#ea580c'; angCtx.lineWidth = 2.5;
-        angCtx.beginPath(); angCtx.moveTo(angPts[2].x, angPts[2].y); angCtx.lineTo(angPts[3].x, angPts[3].y); angCtx.stroke();
+
+      // Malleoli segment A1 - A2
+      if (A) {
+        angCtx.save();
+        angCtx.strokeStyle = '#a78bfa';
+        angCtx.lineWidth = 2 * s;
+        angCtx.setLineDash([5 * s, 4 * s]);
+        angCtx.beginPath();
+        angCtx.moveTo(angPts[2].x, angPts[2].y);
+        angCtx.lineTo(angPts[3].x, angPts[3].y);
+        angCtx.stroke();
+        angCtx.restore();
       }
-      const labels = ['T1', 'T2', 'A', 'B'];
-      const colors = ['#2563eb', '#2563eb', '#ea580c', '#ea580c'];
-      angPts.forEach((p, i) => drawHandle(angCtx, p.x, p.y, colors[i], labels[i]));
+
+      // Tibial axis K -> A + subtle 1/3 and 2/3 reference ticks
+      if (K && A) {
+        const v1x = A.x - K.x, v1y = A.y - K.y;
+        const len1 = Math.hypot(v1x, v1y);
+
+        angCtx.strokeStyle = '#2563eb';
+        angCtx.lineWidth = 2.6 * s;
+        angCtx.beginPath();
+        angCtx.moveTo(K.x, K.y);
+        angCtx.lineTo(A.x, A.y);
+        angCtx.stroke();
+
+        if (len1 > 10) {
+          const nx = -v1y / len1, ny = v1x / len1;
+          [1 / 3, 2 / 3].forEach((t, idx) => {
+            const tx = K.x + v1x * t, ty = K.y + v1y * t;
+            const half = 6 * s;
+            angCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+            angCtx.lineWidth = 1.5 * s;
+            angCtx.beginPath();
+            angCtx.moveTo(tx - nx * half, ty - ny * half);
+            angCtx.lineTo(tx + nx * half, ty + ny * half);
+            angCtx.stroke();
+
+            angCtx.font = `bold ${Math.round(9 * s)}px monospace`;
+            angCtx.lineWidth = 2.5 * s;
+            angCtx.strokeStyle = 'rgba(0,0,0,0.65)';
+            const lbl = idx === 0 ? '1/3L' : '2/3L';
+            angCtx.strokeText(lbl, tx + nx * (half + 4 * s), ty + ny * (half + 4 * s));
+            angCtx.fillStyle = '#e0f2fe';
+            angCtx.fillText(lbl, tx + nx * (half + 4 * s), ty + ny * (half + 4 * s));
+          });
+        }
+      }
+
+      // Extended K->A ray, Calcaneal axis A->B, ground line at B, and angle arc alpha
+      if (K && A && B) {
+        const v1x = A.x - K.x, v1y = A.y - K.y;
+        const v2x = B.x - A.x, v2y = B.y - A.y;
+        const len1 = Math.hypot(v1x, v1y);
+        const len2 = Math.hypot(v2x, v2y);
+
+        if (len1 > 1 && len2 > 1) {
+          const u1x = v1x / len1, u1y = v1y / len1;
+          const extLen = len2 * 1.28;
+
+          // Extended dashed line from A continuing K->A direction
+          angCtx.save();
+          angCtx.strokeStyle = 'rgba(255,255,255,0.88)';
+          angCtx.lineWidth = 1.8 * s;
+          angCtx.setLineDash([6 * s, 4 * s]);
+          angCtx.beginPath();
+          angCtx.moveTo(A.x, A.y);
+          angCtx.lineTo(A.x + u1x * extLen, A.y + u1y * extLen);
+          angCtx.stroke();
+          angCtx.restore();
+
+          // Horizontal ground line through B
+          angCtx.save();
+          angCtx.strokeStyle = 'rgba(255,255,255,0.5)';
+          angCtx.lineWidth = 1.4 * s;
+          const hHalf = Math.max(36 * s, len2 * 0.45);
+          angCtx.beginPath();
+          angCtx.moveTo(B.x - hHalf, B.y);
+          angCtx.lineTo(B.x + hHalf, B.y);
+          angCtx.stroke();
+          angCtx.restore();
+
+          // Heel axis A -> B
+          angCtx.strokeStyle = '#ea580c';
+          angCtx.lineWidth = 2.6 * s;
+          angCtx.beginPath();
+          angCtx.moveTo(A.x, A.y);
+          angCtx.lineTo(B.x, B.y);
+          angCtx.stroke();
+
+          // Angle arc at A between extended K->A and A->B
+          const dir1 = Math.atan2(v1y, v1x);
+          const dir2 = Math.atan2(v2y, v2x);
+          let diff = dir2 - dir1;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+
+          const arcR = Math.min(len2 * 0.65, 58 * s);
+          angCtx.strokeStyle = '#facc15';
+          angCtx.lineWidth = 2.2 * s;
+          angCtx.beginPath();
+          angCtx.arc(A.x, A.y, arcR, dir1, dir1 + diff, diff < 0);
+          angCtx.stroke();
+
+          // Angle label right beside arc
+          if (currentAngle !== null) {
+            const midAng = Math.abs(diff) < 0.08 ? dir1 + 0.32 : dir1 + diff / 2;
+            const lr = arcR + 18 * s;
+            const lx = A.x + Math.cos(midAng) * lr;
+            const ly = A.y + Math.sin(midAng) * lr;
+            const txt = `${currentAngle >= 0 ? '+' : ''}${currentAngle.toFixed(1)}°`;
+            angCtx.font = `bold ${Math.round(13 * s)}px monospace`;
+            angCtx.textAlign = 'center';
+            angCtx.textBaseline = 'middle';
+            angCtx.lineWidth = 3.5 * s;
+            angCtx.strokeStyle = 'rgba(0,0,0,0.85)';
+            angCtx.strokeText(txt, lx, ly);
+            angCtx.fillStyle = '#fde047';
+            angCtx.fillText(txt, lx, ly);
+            angCtx.textAlign = 'start';
+            angCtx.textBaseline = 'alphabetic';
+          }
+        }
+      }
+
+      // Draw auto-computed midpoints K and A
+      if (K) drawMidDot(angCtx, K, 'K', s);
+      if (A) drawMidDot(angCtx, A, 'A', s);
+
+      // Draw user-placed landmark handles (scaled nicely to CSS size)
+      angPts.forEach((p, i) => {
+        drawHandle(angCtx, p.x, p.y, ANG_SPECS[i].color, ANG_SPECS[i].key, Math.round(9 * s));
+      });
+
+      // Draw 3x zoom loupe in top corner away from pointer
+      if (angHover && document.getElementById('angLoupe').checked) {
+        drawLoupe(angCtx, angImg, angCanvas.width, angCanvas.height, angHover.x, angHover.y, s);
+      }
+    }
+
+    function drawLoupe(ctx, img, cw, ch, hx, hy, s) {
+      const box = Math.round(112 * s);
+      const zoom = 3;
+      const srcSpan = box / zoom;
+      const margin = Math.round(12 * s);
+      const onLeft = hx > cw * 0.5;
+      const lx = onLeft ? margin : cw - box - margin;
+      const ly = margin;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(lx, ly, box, box);
+      ctx.clip();
+
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(lx, ly, box, box);
+
+      const sx = hx - srcSpan / 2;
+      const sy = hy - srcSpan / 2;
+      const scaleX = img.width / cw;
+      const scaleY = img.height / ch;
+      ctx.drawImage(
+        img,
+        sx * scaleX, sy * scaleY,
+        srcSpan * scaleX, srcSpan * scaleY,
+        lx, ly, box, box
+      );
+
+      // Crosshair inside loupe
+      const cx = lx + box / 2, cy = ly + box / 2;
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+      ctx.lineWidth = Math.max(1, 1.2 * s);
+      ctx.beginPath();
+      ctx.moveTo(cx - box * 0.35, cy); ctx.lineTo(cx + box * 0.35, cy);
+      ctx.moveTo(cx, cy - box * 0.35); ctx.lineTo(cx, cy + box * 0.35);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1.5, 1.5 * s);
+      ctx.strokeRect(lx, ly, box, box);
+      ctx.font = `bold ${Math.round(10 * s)}px monospace`;
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 2.5 * s;
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText('3x', lx + 6 * s, ly + 14 * s);
+      ctx.fillText('3x', lx + 6 * s, ly + 14 * s);
     }
 
     function saveAngleFromCanvas() {
-      if (currentAngle === null) return alert('Chưa đủ 4 điểm T1, T2, A, B.');
+      if (currentAngle === null) return alert('Chưa đủ 5 điểm K1, K2, A1, A2, B.');
       const side = document.getElementById('angFootSide').value;
       state[side].angle = currentAngle;
       updateSavedDisplay();
@@ -1727,7 +2117,6 @@
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
 
-      // Clean academic header
       ctx.fillStyle = '#111827';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText('PHIẾU TỔNG HỢP ĐÁNH GIÁ BÀN CHÂN BẸT (DOUBLE-CHECK)', 32, 44);
